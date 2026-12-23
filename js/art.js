@@ -1,0 +1,328 @@
+/*
+#---------
+# HELPERS
+#---------
+*/
+const logos = { tx: new Image(), mrc: new Image() };
+logos.tx.src = "assets/tx.jpg";
+logos.mrc.src = "assets/mrc.jpg";
+const TAU = Math.PI * 2;
+
+function oval(c, x, y, rx, ry, fill, rot = 0) {
+  c.fillStyle = fill;
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, rot, 0, TAU);
+  c.fill();
+}
+
+function line(c, color, width, ...p) {
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+  c.stroke();
+}
+
+function emoji(c, ch, x, y, size) {
+  c.font = size + "px system-ui, 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#000";
+  c.fillText(ch, x, y);
+}
+
+function eyes(c, x, y, gap, angry) {
+  for (const s of [-1, 1]) {
+    oval(c, x + s * gap, y, 6, 7, "#fff");
+    oval(c, x + s * gap + 1.5, y + 1, 3, 3.5, "#111");
+    if (angry) line(c, "#300", 3, x + s * (gap + 8), y - 11, x + s * (gap - 5), y - 5);
+  }
+}
+/*
+#---------
+# CHARACTERS
+#---------
+*/
+function drawTurtle(c, t, time) {
+  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const step = t.moving ? Math.sin(time * 16) * 6 : 0;
+  c.save();
+  c.translate(t.x, t.y);
+  c.scale(flip, 1);
+  oval(c, 0, 20, 30, 7, "#0003");
+  oval(c, -17 + step, 13, 8, 10, "#5fbf4a");
+  oval(c, 14 - step, 13, 8, 10, "#5fbf4a");
+  oval(c, -29, 6, 7, 4, "#5fbf4a");
+  oval(c, 29, -6, 14, 13, "#6fd158");
+  oval(c, -2, -2, 27, 21, "#2f7d32");
+  oval(c, -2, -4, 22, 16, "#46a049");
+  for (const [x, y] of [[-12, -7], [3, -10], [-3, 4], [11, 1]]) oval(c, x, y, 6, 5, "#2f7d32");
+  oval(c, 33, -10, 4, 5, "#fff");
+  oval(c, 34, -9, 2, 3, "#111");
+  line(c, "#1d4d20", 2, 32, -1, 39, -3);
+  c.restore();
+}
+
+function drawCrab(c, e, time) {
+  const moving = e.state === "chase";
+  const w = moving ? e.walk : time * (e.state === "stun" ? 0 : 5);
+  c.save();
+  c.translate(e.x, e.y);
+  oval(c, 0, 24, 48, 9, "#0003");
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const k = Math.sin(w + i * 2 + s) * 6;
+      line(c, "#a72d1c", 6, s * 24, i * 7 - 2, s * (46 + i * 2), i * 9 - 8 + k, s * (52 + i * 2), i * 11 + 12 + k);
+    }
+    const snap = 0.25 + Math.abs(Math.sin(time * 7 + s)) * 0.35;
+    line(c, "#c23a24", 8, s * 26, -10, s * 45, -28);
+    c.save();
+    c.translate(s * 47, -34);
+    c.rotate(s * 0.5);
+    c.fillStyle = "#e4482f";
+    c.beginPath();
+    c.arc(0, 0, 16, -Math.PI / 2 + snap, -Math.PI / 2 - snap + TAU);
+    c.lineTo(0, 0);
+    c.fill();
+    c.restore();
+  }
+  oval(c, 0, 0, 36, 25, "#e4482f");
+  oval(c, 0, -5, 28, 15, "#f2654a");
+  line(c, "#c23a24", 4, -10, -20, -12, -28);
+  line(c, "#c23a24", 4, 10, -20, 12, -28);
+  eyes(c, 0, -29, 12, true);
+  line(c, "#4a0d05", 3, -14, 12, -8, 7, -3, 12, 3, 7, 8, 12, 14, 8);
+  c.restore();
+}
+
+function drawRip(c, e, time) {
+  const flip = Math.cos(e.dir) < 0 ? -1 : 1;
+  const step = e.state === "chase" || e.state === "flatter" ? Math.sin(e.walk) * 7 : 0;
+  const jump = e.air > 0 ? Math.sin(e.air / 0.6 * Math.PI) * 60 : 0;
+  c.save();
+  c.translate(e.x, e.y);
+  oval(c, 0, 30, 30, 7, "#0003");
+  c.translate(0, -jump);
+  c.scale(flip, 1);
+  line(c, "#4fae6a", 13, -14, 8, -34, 16, -46, 4);
+  line(c, "#4fae6a", 10, -6, 14, -8 + step, 29);
+  line(c, "#4fae6a", 10, 10, 14, 10 - step, 29);
+  c.fillStyle = "#222";
+  c.beginPath();
+  c.moveTo(-9, -18);
+  c.lineTo(11, -18);
+  c.lineTo(24, 19);
+  c.lineTo(-22, 19);
+  c.fill();
+  for (let i = 0; i < 6; i++) oval(c, -18 + i * 7.5, 19, 4.5, 4, "#fff");
+  c.fillStyle = "#fff";
+  c.beginPath();
+  c.moveTo(-4, -15);
+  c.lineTo(8, -15);
+  c.lineTo(14, 13);
+  c.lineTo(-10, 13);
+  c.fill();
+  const wave = e.state === "flatter" ? Math.sin(time * 14) * 9 : -step;
+  line(c, "#4fae6a", 7, 6, -8, 24, e.state === "flatter" ? -22 + wave : -4 + wave * 0.5);
+  oval(c, 7, -31, 17, 15, "#63c97f");
+  oval(c, 21, -26, 13, 9, "#63c97f");
+  oval(c, 27, -29, 1.8, 1.8, "#214d2e");
+  oval(c, 11, -35, 4, 5, "#fff");
+  oval(c, 12, -34, 2, 3, "#111");
+  oval(c, 9, -24, 4, 2.5, "#ff8fab");
+  line(c, "#214d2e", 2, 18, -21, 30, -22);
+  oval(c, 3, -45, 16, 4, "#fff");
+  oval(c, -6, -48, 8, 6, "#ff4f8b", 0.5);
+  oval(c, 8, -50, 8, 6, "#ff4f8b", -0.5);
+  oval(c, 1, -48, 4, 4, "#d12d68");
+  c.restore();
+  if (e.state === "flatter") {
+    for (let i = 0; i < 3; i++) {
+      const p = (time * 0.9 + i / 3) % 1;
+      emoji(c, "💗", e.x - 24 + i * 22, e.y - 60 - p * 35, 12 + p * 8);
+    }
+  }
+}
+
+function drawRak(c, k, time) {
+  c.save();
+  c.translate(k.x, k.y);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) line(c, "#1f5f8b", 4, i * 9 - 8, s * 8, i * 9 - 12 + Math.sin(time * 30 + i) * 4, s * 22);
+    line(c, "#1f5f8b", 6, 14, s * 8, 30, s * 16);
+    oval(c, 36, s * 17, 11, 7, "#3d9bd1", s * 0.4);
+    line(c, "#1f5f8b", 2, 16, s * 3, 46, s * 4 + Math.sin(time * 9) * 4);
+  }
+  for (let i = 0; i < 3; i++) oval(c, -16 - i * 11, 0, 9, 11 - i * 2, i % 2 ? "#2f86bd" : "#3d9bd1");
+  oval(c, 2, 0, 20, 13, "#3d9bd1");
+  oval(c, 13, -5, 3, 3, "#111");
+  oval(c, 13, 5, 3, 3, "#111");
+  c.restore();
+}
+
+function drawStars(c, e, time) {
+  for (let i = 0; i < 3; i++) {
+    const a = time * 6 + i * TAU / 3;
+    emoji(c, "⭐", e.x + Math.cos(a) * 30, e.y - 55 + Math.sin(a) * 8, 16);
+  }
+}
+
+function drawEnemy(c, e, draw, time) {
+  if (e.state === "cave") return;
+  if (e.state === "stuck") {
+    oval(c, e.x, e.y + 16, 46, 20, "#6b4a22");
+    oval(c, e.x, e.y + 18, 36, 13, "#3d2810");
+    c.save();
+    c.beginPath();
+    c.rect(e.x - 90, e.y - 110, 180, 128);
+    c.clip();
+    c.translate(0, 14);
+    draw(c, e, time);
+    c.restore();
+  } else {
+    draw(c, e, time);
+  }
+  if (e.state === "stun" || e.state === "stuck") drawStars(c, e, time);
+}
+/*
+#---------
+# SCENERY
+#---------
+*/
+function drawBackground(c, view, time) {
+  const { x, w, top, bottom } = view;
+  c.fillStyle = "#f2d492";
+  c.fillRect(x, top, w, bottom - top);
+  const sea = c.createLinearGradient(0, top, 0, 20);
+  sea.addColorStop(0, "#0b5c8a");
+  sea.addColorStop(1, "#3cc4d6");
+  c.fillStyle = sea;
+  c.beginPath();
+  c.moveTo(x, top);
+  c.lineTo(x + w, top);
+  for (let px = x + w; px >= x - 30; px -= 30) c.lineTo(px, 14 + Math.sin(px * 0.02 + time * 2) * 8);
+  c.fill();
+  c.strokeStyle = "#fff9";
+  c.lineWidth = 4;
+  c.beginPath();
+  for (let px = x - 30; px <= x + w + 30; px += 30) c.lineTo(px, 20 + Math.sin(px * 0.02 + time * 2) * 8);
+  c.stroke();
+  for (let i = Math.floor(x / 70); i * 70 < x + w; i++) {
+    const h = Math.abs(Math.sin(i * 91.7));
+    oval(c, i * 70 + h * 50, 70 + h * 470, 3 + h * 3, 2, "#d9b56c");
+  }
+  c.fillStyle = "#5c9e3f";
+  c.fillRect(x, 590, w, Math.max(0, bottom - 590));
+  for (let i = Math.floor(x / 260) - 1; i * 260 < x + w + 100; i++) {
+    const h = Math.abs(Math.sin(i * 12.9));
+    const px = i * 260 + h * 120;
+    oval(c, px + 120, 598, 24 + h * 14, 14, "#8b8f93");
+    oval(c, px + 115, 593, 14, 7, "#a9adb0");
+    line(c, "#8a5a2b", 13, px, 640, px + 8, 605, px + 22, 575);
+    for (let j = 0; j < 5; j++) {
+      const a = j * TAU / 5 + Math.sin(time + i) * 0.08;
+      oval(c, px + 22 + Math.cos(a) * 26, 575 + Math.sin(a) * 14, 30, 8, j % 2 ? "#2e7d32" : "#3f9a43", a * 0.55);
+    }
+  }
+}
+
+function drawBase(c, x, img, name) {
+  c.fillStyle = "#0000001f";
+  c.fillRect(x - 150, 40, 300, 540);
+  line(c, "#7a4a21", 10, x - 80, 250, x - 80, 70);
+  line(c, "#7a4a21", 10, x + 80, 250, x + 80, 70);
+  c.fillStyle = "#fff";
+  c.fillRect(x - 96, 26, 192, 192);
+  if (img.complete && img.naturalWidth) c.drawImage(img, x - 90, 32, 180, 180);
+  c.font = "bold 30px system-ui, sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineWidth = 6;
+  c.strokeStyle = "#000";
+  c.strokeText("База " + name, x, 248);
+  c.fillStyle = "#fff";
+  c.fillText("База " + name, x, 248);
+}
+
+function drawCave(c, v, busy, left) {
+  oval(c, v.x, v.y + 6, 62, 40, "#6d6258");
+  oval(c, v.x - 26, v.y - 16, 26, 20, "#857a6f");
+  oval(c, v.x + 30, v.y - 10, 24, 18, "#7a6f64");
+  oval(c, v.x, v.y + 14, 34, 26, "#1b120c");
+  if (busy) {
+    eyes(c, v.x, v.y + 12, 10, true);
+    c.font = "bold 20px system-ui, sans-serif";
+    c.fillStyle = "#fff";
+    c.textAlign = "center";
+    c.fillText(Math.ceil(left) + " с", v.x, v.y - 42);
+  }
+}
+/*
+#---------
+# FRAME
+#---------
+*/
+function render(c, view, time) {
+  const g = G, t = g.turtle, cr = g.crab;
+  drawBackground(c, view, time);
+  drawBase(c, 150, logos.tx, "TX");
+  drawBase(c, WORLD.finish + 100, logos.mrc, "MRC");
+  for (const v of g.caves) {
+    const busy = cr.state === "cave" && cr.x === v.x;
+    drawCave(c, v, busy, cr.t);
+  }
+  for (const h of g.holes) {
+    oval(c, h.x, h.y + 10, 30, 15, "#b98f4e");
+    oval(c, h.x, h.y + 11, 22, 10, "#4a3015");
+  }
+  for (const it of g.items) {
+    if (it.life < 3 && Math.floor(it.life * 6) % 2) continue;
+    const bob = Math.sin(time * 4 + it.x) * 4;
+    oval(c, it.x, it.y + 22, 18, 5, "#0002");
+    oval(c, it.x, it.y + bob, 24, 24, "#ffffffcc");
+    emoji(c, BOOSTS[it.kind].icon, it.x, it.y + bob + 2, 28);
+  }
+  c.globalAlpha = g.fx.invis > 0 ? 0.35 : 1;
+  drawTurtle(c, t, time);
+  c.globalAlpha = 1;
+  if (g.fx.shield > 0) {
+    oval(c, t.x, t.y, 50, 44, "#7fe3ff55");
+    c.strokeStyle = "#fff";
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  if (g.fx.magnet > 0) emoji(c, "🧲", t.x, t.y - 46, 20);
+  if (g.rip) drawEnemy(c, g.rip, drawRip, time);
+  drawEnemy(c, cr, drawCrab, time);
+  if (g.fx.net > 0) for (const e of enemies()) if (e.state !== "cave") emoji(c, "🕸️", e.x, e.y + 8, 40);
+  if (g.rak) drawRak(c, g.rak, time);
+  for (const s of g.shots) {
+    c.save();
+    c.translate(s.x, s.y);
+    c.rotate(s.spin);
+    emoji(c, "🐙", 0, 0, 30);
+    c.restore();
+  }
+  c.font = "bold 20px system-ui, sans-serif";
+  c.textAlign = "center";
+  for (const m of g.msgs) {
+    const y = m.y - (1.3 - m.t) * 30;
+    c.lineWidth = 4;
+    c.strokeStyle = "#000a";
+    c.strokeText(m.text, m.x, y);
+    c.fillStyle = "#fff";
+    c.fillText(m.text, m.x, y);
+  }
+  for (const e of enemies()) {
+    if (e.state === "cave" || e.x > view.x - 20) continue;
+    const x = view.x + 44, y = clamp(e.y, 80, 520);
+    oval(c, x, y, 30, 30, "#000a");
+    emoji(c, e === cr ? "🦀" : "🦖", x, y - 4, 26);
+    c.font = "bold 13px system-ui, sans-serif";
+    c.fillStyle = "#fff";
+    c.fillText("◀ " + Math.round((t.x - e.x) / 10) + " м", x, y + 19);
+  }
+}

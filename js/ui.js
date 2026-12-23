@@ -1,0 +1,297 @@
+/*
+#---------
+# SETUP
+#---------
+*/
+const $ = s => document.querySelector(s);
+const canvas = $("#game"), ctx = canvas.getContext("2d");
+const confettiCanvas = $("#confetti"), confettiCtx = confettiCanvas.getContext("2d");
+const video = $("#catchVideo");
+let level = "easy", mode = "menu", last = 0, clockTime = 0, confetti = [], size = { w: 0, h: 0, dpr: 1 };
+
+function resize() {
+  size = { w: innerWidth, h: innerHeight, dpr: Math.min(devicePixelRatio || 1, 2) };
+  for (const c of [canvas, confettiCanvas]) {
+    c.width = size.w * size.dpr;
+    c.height = size.h * size.dpr;
+  }
+}
+addEventListener("resize", resize);
+resize();
+
+function getRecord(l) {
+  try {
+    return parseFloat(localStorage.getItem("turtle-record-" + l)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setRecord(l, v) {
+  try {
+    localStorage.setItem("turtle-record-" + l, v);
+  } catch {}
+}
+
+const fmt = s => s.toFixed(1) + " с";
+
+function show(name) {
+  mode = name;
+  for (const id of ["menu", "pause", "catch", "lose", "win"]) $("#" + id).classList.toggle("hidden", id !== name);
+  $("#hud").classList.toggle("hidden", name !== "run" && name !== "pause");
+  if (name !== "run") $("#danger").classList.add("hidden");
+  if (name !== "win") confetti = [];
+  if (name === "menu") {
+    document.querySelectorAll("#levels button").forEach(b => {
+      const r = getRecord(b.dataset.level);
+      b.querySelector("small").textContent = r ? "Рекорд " + fmt(r) : "Нет рекорда";
+    });
+  }
+}
+/*
+#---------
+# FLOW
+#---------
+*/
+function start() {
+  video.muted = false;
+  const unlock = video.play();
+  video.pause();
+  if (unlock) unlock.catch(() => {});
+  document.activeElement.blur();
+  newGame(level);
+  resetInput();
+  show("run");
+}
+
+function caught() {
+  show("catch");
+  video.currentTime = 0;
+  video.muted = false;
+  video.play().catch(() => {
+    video.muted = true;
+    video.play().catch(showLose);
+  });
+}
+
+function showLose() {
+  if (mode !== "catch") return;
+  video.pause();
+  const done = Math.round(progress(G.turtle.x) * 100);
+  $("#loseText").textContent = "Поймал " + G.killer + ". Пройдено " + done + "% пути за " + fmt(G.time) + ".";
+  show("lose");
+}
+
+function won() {
+  const old = getRecord(level), best = !old || G.time < old;
+  if (best) setRecord(level, G.time.toFixed(2));
+  $("#winText").textContent = "Время: " + fmt(G.time) + ". " + (best ? "Новый рекорд!" : "Рекорд: " + fmt(old) + ".");
+  show("win");
+  confetti = Array.from({ length: 180 }, () => ({
+    x: rand(0, size.w), y: rand(-size.h, 0), v: rand(90, 260), a: rand(0, 6), s: rand(5, 11),
+    color: "hsl(" + Math.floor(rand(0, 360)) + " 90% 60%)"
+  }));
+}
+
+function togglePause() {
+  if (mode === "run") show("pause");
+  else if (mode === "pause") show("run");
+  resetInput();
+}
+
+document.querySelectorAll("#levels button").forEach(b => b.onclick = () => {
+  level = b.dataset.level;
+  document.querySelectorAll("#levels button").forEach(o => o.classList.toggle("sel", o === b));
+});
+$("#playBtn").onclick = start;
+document.querySelectorAll(".again").forEach(b => b.onclick = start);
+document.querySelectorAll(".toMenu").forEach(b => b.onclick = () => show("menu"));
+$("#resumeBtn").onclick = togglePause;
+$("#skipBtn").onclick = showLose;
+video.onended = showLose;
+video.onerror = () => showLose();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && mode === "run") togglePause();
+});
+/*
+#---------
+# INPUT
+#---------
+*/
+const keys = new Set();
+let stick = null;
+
+function resetInput() {
+  keys.clear();
+  stick = null;
+}
+
+addEventListener("keydown", e => {
+  if (e.code === "Escape" || e.code === "KeyP") return togglePause();
+  if (mode !== "run") return;
+  if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+  keys.add(e.code);
+  if (e.repeat) return;
+  if (e.code === "Space") useBoost();
+  if (e.code === "KeyE") digHole();
+  if (e.code === "KeyQ") throwOcto();
+  if (e.code === "KeyR") callRak(false);
+  if (/^Digit[123]$/.test(e.code)) selectSlot(Number(e.code.slice(5)) - 1);
+});
+addEventListener("keyup", e => keys.delete(e.code));
+addEventListener("blur", resetInput);
+addEventListener("contextmenu", e => e.preventDefault());
+
+canvas.addEventListener("pointerdown", e => {
+  if (mode !== "run" || stick) return;
+  canvas.setPointerCapture(e.pointerId);
+  stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
+});
+canvas.addEventListener("pointermove", e => {
+  if (!stick || e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
+  const d = Math.hypot(dx, dy);
+  if (d > 50) {
+    dx *= 50 / d;
+    dy *= 50 / d;
+  }
+  stick.x = dx / 50;
+  stick.y = dy / 50;
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  canvas.addEventListener(type, e => {
+    if (stick && e.pointerId === stick.id) stick = null;
+  });
+}
+
+function press(sel, fn) {
+  $(sel).addEventListener("pointerdown", e => {
+    e.preventDefault();
+    if (mode === "run") fn();
+  });
+}
+press("#btnHole", digHole);
+press("#btnOcto", throwOcto);
+press("#btnRak", () => callRak(false));
+press("#btnUse", useBoost);
+press("#pauseBtn", togglePause);
+document.querySelectorAll(".slot").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (mode === "run") selectSlot(Number(b.dataset.slot));
+}));
+
+function readInput() {
+  const has = (...k) => k.some(c => keys.has(c)) ? 1 : 0;
+  let x = has("KeyD", "ArrowRight") - has("KeyA", "ArrowLeft");
+  let y = has("KeyS", "ArrowDown") - has("KeyW", "ArrowUp");
+  if (!x && !y && stick) {
+    x = stick.x;
+    y = stick.y;
+  }
+  return { x, y };
+}
+/*
+#---------
+# HUD
+#---------
+*/
+const cache = new Map();
+
+function put(sel, prop, value) {
+  const key = sel + prop;
+  if (cache.get(key) === value) return;
+  cache.set(key, value);
+  const el = $(sel);
+  if (prop === "text") el.textContent = value;
+  else if (prop === "left" || prop === "width") el.style[prop] = value;
+  else el.classList.toggle(prop, value);
+}
+
+const progress = x => clamp((x - WORLD.start) / (WORLD.finish - WORLD.start), 0, 1);
+
+function crabText() {
+  const c = G.crab, d = dist(c, G.turtle);
+  const names = { wait: "готовится", stun: "оглушён", stuck: "в ямке", cave: "в пещерке", dragged: "пойман раком" };
+  if (names[c.state]) return "Краб " + names[c.state];
+  const speed = Math.round(Math.min(G.L.max, G.L.crab + G.L.accel * G.time) * (G.fx.net > 0 ? 0.5 : 1) / 10);
+  return "Краб " + (d < 180 ? "близко!" : d < 420 ? "рядом" : "далеко") + " · " + speed + " м/с";
+}
+
+function hud() {
+  put("#fill", "width", (progress(G.turtle.x) * 100).toFixed(1) + "%");
+  put("#mTurtle", "left", (progress(G.turtle.x) * 100).toFixed(1) + "%");
+  put("#mCrab", "left", (progress(G.crab.x) * 100).toFixed(1) + "%");
+  put("#crabStatus", "text", crabText());
+  put("#clock", "text", G.L.name + " · " + fmt(G.time));
+  put("#btnHole b", "text", String(G.ammo.holes));
+  put("#btnOcto b", "text", String(G.ammo.octo));
+  put("#btnRak b", "text", G.rakCd > 0 ? Math.ceil(G.rakCd) + "с" : "");
+  put("#btnHole", "off", !G.ammo.holes);
+  put("#btnOcto", "off", !G.ammo.octo);
+  put("#btnRak", "off", G.rakCd > 0);
+  put("#btnUse", "off", !G.slots[G.sel]);
+  G.slots.forEach((s, i) => {
+    put('.slot[data-slot="' + i + '"]', "text", s ? BOOSTS[s].icon : "");
+    put('.slot[data-slot="' + i + '"]', "sel", G.sel === i);
+  });
+  const active = Object.keys(G.fx).filter(k => G.fx[k] > 0).map(k => BOOSTS[k].icon + " " + Math.ceil(G.fx[k]) + "с");
+  const sig = active.join("|");
+  if (cache.get("fx") !== sig) {
+    cache.set("fx", sig);
+    $("#effects").replaceChildren(...active.map(a => Object.assign(document.createElement("span"), { textContent: a })));
+  }
+  put("#danger", "hidden", !(threat() < 180));
+}
+/*
+#---------
+# LOOP
+#---------
+*/
+function draw() {
+  const { w, h, dpr } = size;
+  const s = Math.min(w / 760, h / 700);
+  const vw = w / s, vh = h / s;
+  const g = G;
+  const camX = clamp(g.turtle.x - vw * 0.48, 0, Math.max(0, WORLD.length - vw));
+  const camY = (WORLD.height - vh) / 2;
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, -camY * s * dpr);
+  render(ctx, { x: camX, w: vw, top: camY, bottom: camY + vh }, clockTime);
+  if (stick) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    oval(ctx, stick.ox, stick.oy, 56, 56, "#0004");
+    oval(ctx, stick.ox + stick.x * 50, stick.oy + stick.y * 50, 26, 26, "#fffc");
+  }
+}
+
+function drawConfetti(dt) {
+  confettiCtx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+  confettiCtx.clearRect(0, 0, size.w, size.h);
+  for (const p of confetti) {
+    p.y += p.v * dt;
+    p.a += dt * 5;
+    if (p.y > size.h) p.y = -12;
+    confettiCtx.fillStyle = p.color;
+    confettiCtx.fillRect(p.x + Math.sin(p.a) * 20, p.y, p.s, p.s * Math.abs(Math.cos(p.a)) + 2);
+  }
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0);
+  last = now;
+  if (mode !== "pause") clockTime += dt;
+  if (mode === "run") {
+    update(dt, readInput());
+    hud();
+    if (G.over === "lose") caught();
+    else if (G.over === "win") won();
+  }
+  if (mode !== "catch") {
+    draw();
+    drawConfetti(dt);
+  }
+  requestAnimationFrame(frame);
+}
+
+newGame(level);
+show("menu");
+requestAnimationFrame(frame);
