@@ -35,6 +35,36 @@ function setRecord(l, v) {
 
 const fmt = s => s.toFixed(1) + " с";
 
+function buildSkins() {
+  try {
+    const saved = localStorage.getItem("turtle-skin");
+    if (SKINS[saved]) skin = saved;
+  } catch {}
+  for (const [id, name] of Object.entries(SKINS)) {
+    const icon = document.createElement("canvas");
+    icon.width = icon.height = 160;
+    const c = icon.getContext("2d");
+    c.scale(1.8, 1.8);
+    HEROES[id](c, { x: 46, y: 52, dir: 0, moving: false }, 0);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(icon, Object.assign(document.createElement("small"), { textContent: name }));
+    button.onclick = () => chooseSkin(id);
+    button.dataset.skin = id;
+    $("#skins").append(button);
+  }
+  chooseSkin(skin);
+}
+
+function chooseSkin(id) {
+  skin = id;
+  try {
+    localStorage.setItem("turtle-skin", id);
+  } catch {}
+  document.querySelectorAll("#skins button").forEach(b => b.classList.toggle("sel", b.dataset.skin === id));
+  $("#mTurtle").src = $('#skins [data-skin="' + id + '"] canvas').toDataURL();
+}
+
 function show(name) {
   mode = name;
   for (const id of ["menu", "pause", "catch", "lose", "win"]) $("#" + id).classList.toggle("hidden", id !== name);
@@ -292,6 +322,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+buildSkins();
 newGame(level);
 show("menu");
 requestAnimationFrame(frame);

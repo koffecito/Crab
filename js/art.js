@@ -66,6 +66,125 @@ function drawTurtle(c, t, time) {
   c.restore();
 }
 
+function drawChicken(c, t, time) {
+  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const step = t.moving ? Math.sin(time * 18) * 7 : 0;
+  c.save();
+  c.translate(t.x, t.y);
+  c.scale(flip, 1);
+  oval(c, 0, 24, 26, 6, "#0003");
+  line(c, "#f39c12", 4, -7, 12, -7 + step, 23, step, 23);
+  line(c, "#f39c12", 4, 7, 12, 7 - step, 23, 14 - step, 23);
+  oval(c, -22, -8, 10, 14, "#e8e8e8", -0.6);
+  oval(c, -2, 0, 24, 19, "#fff");
+  oval(c, -6, 2, 13, 9, "#e2e2e2", 0.3);
+  for (const x of [11, 17, 23]) oval(c, x, -30, 4, 5, "#e74c3c");
+  oval(c, 17, -18, 13, 13, "#fff");
+  oval(c, 31, -17, 8, 4, "#f5b400");
+  oval(c, 28, -9, 3, 5, "#e74c3c");
+  oval(c, 21, -21, 2.5, 3, "#111");
+  c.restore();
+}
+
+function drawBeaver(c, t, time) {
+  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const step = t.moving ? Math.sin(time * 15) * 6 : 0;
+  c.save();
+  c.translate(t.x, t.y);
+  c.scale(flip, 1);
+  oval(c, 0, 24, 32, 7, "#0003");
+  oval(c, -31, 10, 17, 9, "#4a3526", 0.3);
+  line(c, "#7a5a44", 1.5, -43, 7, -22, 18);
+  line(c, "#7a5a44", 1.5, -38, 16, -26, 6);
+  oval(c, -10 + step, 19, 8, 6, "#5d3a1f");
+  oval(c, 13 - step, 19, 8, 6, "#5d3a1f");
+  oval(c, -2, 2, 24, 20, "#8d5a32");
+  oval(c, 3, 7, 13, 12, "#b98255");
+  oval(c, 8, -28, 5, 6, "#5d3a1f");
+  oval(c, 16, -15, 17, 16, "#8d5a32");
+  oval(c, 26, -10, 11, 8, "#c99a6e");
+  oval(c, 34, -13, 4, 3, "#222");
+  c.fillStyle = "#fff";
+  c.fillRect(25, -4, 4, 9);
+  c.fillRect(30, -4, 4, 9);
+  oval(c, 19, -20, 3, 3.5, "#111");
+  c.restore();
+}
+
+function drawWorm(c, t, time) {
+  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const k = t.moving ? time * 14 : time * 3;
+  c.save();
+  c.translate(t.x, t.y);
+  c.scale(flip, 1);
+  oval(c, -6, 19, 38, 6, "#0003");
+  for (let i = 4; i >= 1; i--) oval(c, 10 - i * 11, 8 + Math.sin(k + i * 1.4) * 5, 11 - i * 0.8, 11 - i * 0.8, i % 2 ? "#e8849a" : "#f59bb0");
+  oval(c, 17, -3, 16, 15, "#f59bb0");
+  eyes(c, 20, -10, 7, false);
+  line(c, "#8c2f47", 2, 16, 4, 22, 7, 28, 3);
+  c.restore();
+}
+
+function drawNut(c, t, time) {
+  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const step = t.moving ? Math.sin(time * 17) * 8 : 0;
+  c.save();
+  c.translate(t.x, t.y);
+  c.scale(flip, 1);
+  oval(c, 0, 29, 24, 6, "#0003");
+  line(c, "#4a2c12", 5, -8, 12, -9 + step, 28, -1 + step, 28);
+  line(c, "#4a2c12", 5, 8, 12, 9 - step, 28, 17 - step, 28);
+  oval(c, 0, -5, 22, 23, "#b87a3d");
+  oval(c, 0, -23, 24, 11, "#7a4a21");
+  line(c, "#7a4a21", 5, 0, -32, 4, -39);
+  for (const x of [-12, -2, 8]) line(c, "#5d3717", 1.5, x, -28, x + 7, -19);
+  eyes(c, 5, -7, 8, false);
+  line(c, "#4a2c12", 2.5, 0, 6, 6, 10, 12, 6);
+  c.restore();
+}
+
+const HEROES = { turtle: drawTurtle, chicken: drawChicken, beaver: drawBeaver, worm: drawWorm, nut: drawNut };
+let skin = "turtle";
+
+function drawRooster(c, x, y, time) {
+  c.save();
+  c.translate(x, y);
+  const flap = Math.sin(time * 30) * 0.5;
+  for (const [a, color] of [[-1.2, "#1b6b4a"], [-0.8, "#163f7a"], [-0.4, "#2a9d5c"]]) oval(c, -34, -16 + a * 8, 26, 7, color, a);
+  line(c, "#f39c12", 6, -10, 20, -12, 36, -2, 36);
+  line(c, "#f39c12", 6, 10, 20, 12, 36, 22, 36);
+  oval(c, 0, 0, 32, 27, "#c0521f");
+  oval(c, -10, -2, 18, 11, "#8e3514", -flap);
+  oval(c, 18, -20, 13, 20, "#f0a11e", 0.4);
+  for (const [px, py, r] of [[18, -50, 7], [27, -53, 9], [36, -48, 7]]) oval(c, px, py, r - 2, r, "#e3261b");
+  oval(c, 27, -35, 16, 15, "#d9661f");
+  oval(c, 45, -33, 11, 6, "#f5b400");
+  oval(c, 39, -20, 5, 9, "#e3261b");
+  eyes(c, 31, -38, 6, true);
+  c.restore();
+}
+
+function drawStrikeZones(c, time) {
+  for (const s of G.strikes) {
+    if (s.hit) continue;
+    const p = 1 - s.t / ROOSTER.warn;
+    oval(c, s.x, s.y, ROOSTER.radius, ROOSTER.radius, Math.floor(time * 10) % 2 ? "#ff000055" : "#ff000033");
+    oval(c, s.x, s.y, ROOSTER.radius * p, ROOSTER.radius * p, "#b0000055");
+    c.strokeStyle = "#e00";
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(s.x, s.y, ROOSTER.radius, 0, TAU);
+    c.stroke();
+  }
+}
+
+function drawRoosters(c, time) {
+  for (const s of G.strikes) {
+    if (s.hit) drawRooster(c, s.x, s.y - 10, 0);
+    else if (s.t < 0.5) drawRooster(c, s.x, s.y - 10 - s.t / 0.5 * 600, time);
+  }
+}
+
 function drawCrab(c, e, time) {
   const moving = e.state === "chase";
   const w = moving ? e.walk : time * (e.state === "stun" ? 0 : 5);
@@ -285,8 +404,9 @@ function render(c, view, time) {
     oval(c, it.x, it.y + bob, 24, 24, "#ffffffcc");
     emoji(c, BOOSTS[it.kind].icon, it.x, it.y + bob + 2, 28);
   }
+  drawStrikeZones(c, time);
   c.globalAlpha = g.fx.invis > 0 ? 0.35 : 1;
-  drawTurtle(c, t, time);
+  HEROES[skin](c, t, time);
   c.globalAlpha = 1;
   if (g.fx.shield > 0) {
     oval(c, t.x, t.y, 50, 44, "#7fe3ff55");
@@ -306,6 +426,7 @@ function render(c, view, time) {
     emoji(c, "🐙", 0, 0, 30);
     c.restore();
   }
+  drawRoosters(c, time);
   c.font = "bold 20px system-ui, sans-serif";
   c.textAlign = "center";
   for (const m of g.msgs) {

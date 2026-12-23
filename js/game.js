@@ -20,7 +20,8 @@ function newGame(level) {
     ammo: { holes: L.holes, octo: L.octo },
     slots: [null, null, null], sel: 0,
     fx: { turbo: 0, shield: 0, net: 0, invis: 0, magnet: 0 },
-    history: [], caves: []
+    history: [], caves: [],
+    strikes: [], roosterT: ROOSTER.first
   };
   for (let x = 420; x < WORLD.length - 400; x += 1100) G.caves.push({ x, y: WORLD.top + 10 });
   return G;
@@ -284,6 +285,37 @@ function updateRak(dt) {
   }
 }
 
+function updateRooster(dt) {
+  if (!G.L.rooster) return;
+  const t = G.turtle;
+  G.roosterT -= dt;
+  if (G.roosterT <= 0 && t.x < WORLD.finish - 300) {
+    G.roosterT = ROOSTER.every + rand(-1, 1);
+    const lead = t.moving && G.fx.invis <= 0 ? TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * ROOSTER.warn : 0;
+    G.strikes.push({
+      x: t.x + Math.cos(t.dir) * lead + rand(-20, 20),
+      y: clamp(t.y + Math.sin(t.dir) * lead + rand(-20, 20), WORLD.top, WORLD.bottom),
+      t: ROOSTER.warn,
+      hit: false
+    });
+    say("Ко-ко-КУ!", t.x, t.y - 60);
+  }
+  G.strikes = G.strikes.filter(s => {
+    s.t -= dt;
+    if (s.t <= 0 && !s.hit) {
+      s.hit = true;
+      if (dist(s, t) < ROOSTER.radius) {
+        if (G.fx.shield > 0) say("Щит спас!", t.x, t.y - 40);
+        else {
+          G.over = "lose";
+          G.killer = "петух";
+        }
+      }
+    }
+    return s.t > -ROOSTER.rest;
+  });
+}
+
 function update(dt, input) {
   if (G.over) return;
   G.time += dt;
@@ -305,6 +337,8 @@ function update(dt, input) {
   updateCrab(dt);
   updateRip(dt);
   updateRak(dt);
+  updateRooster(dt);
+  if (G.over) return;
 
   G.spawnT -= dt;
   if (G.spawnT <= 0) {

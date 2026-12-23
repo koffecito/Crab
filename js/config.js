@@ -7,6 +7,13 @@ const WORLD = { length: 7000, height: 600, top: 50, bottom: 560, start: 260, fin
 const TURTLE_SPEED = 180;
 /*
 #---------
+# SKINS AND ROOSTER
+#---------
+*/
+const SKINS = { turtle: "Черепашка", chicken: "Курица", beaver: "Бобёр", worm: "Червяк", nut: "Орех" };
+const ROOSTER = { first: 4, every: 4.5, warn: 1.4, radius: 75, rest: 0.6 };
+/*
+#---------
 # LEVELS
 #---------
 */
@@ -22,7 +29,7 @@ const LEVELS = {
   },
   extreme: {
     name: "Тяжело", crab: 186, accel: 2.4, max: 250, delay: 0.12, lead: 0.4, lunge: 5,
-    stun: 0.65, holes: 3, octo: 2, rakCd: 30, cave: 4, spawn: 5.5, head: 2.0,
+    stun: 0.65, rooster: true, holes: 3, octo: 2, rakCd: 30, cave: 4, spawn: 5.5, head: 2.0,
     rip: { speed: 184, every: 12, chance: 0.2, flatter: 2, leap: 7 }
   }
 };
