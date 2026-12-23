@@ -19,7 +19,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#2b4a63;bor
 #progress img{width:34px;height:34px;border-radius:8px;border:2px solid #fff}
 #track{position:relative;flex:1;height:12px;border-radius:8px;background:#0008;margin:0 6px}
 #fill{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#4cd964,#ffe066)}
-#track span{position:absolute;top:50%;transform:translate(-50%,-55%);font-size:20px}
+#track span,#mTurtle{position:absolute;top:50%;transform:translate(-50%,-55%);font-size:20px}
+#progress #mTurtle{width:30px;height:30px;border:0;border-radius:0}
 #info{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .chip{background:#0009;border-radius:20px;padding:4px 12px;font-size:14px}
 #pauseBtn{pointer-events:auto}
@@ -55,6 +56,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#2b4a63;bor
 h1{font-size:26px}
 .bases{display:flex;justify-content:center;align-items:center;gap:16px;font-size:26px}
 .bases img{width:72px;height:72px;border-radius:12px}
+#skins{display:flex;gap:6px}
+#skins button{flex:1;min-width:0;padding:4px 0;border:3px solid transparent}
+#skins button.sel{border-color:#ffe066;background:#3d6a8c}
+#skins canvas{width:100%;max-width:60px;aspect-ratio:1;display:block;margin:0 auto}
+#skins small{display:block;font-size:10px}
 #levels{display:flex;gap:8px}
 #levels button{flex:1;font-weight:700;border:3px solid transparent}
 #levels button.sel{border-color:#ffe066;background:#3d6a8c}
@@ -71,6 +77,7 @@ ul{text-align:left;list-style-position:inside;font-size:14px;line-height:1.6}
 */
 @media (max-height:500px){
 #progress img{width:26px;height:26px}
+#progress #mTurtle{width:26px;height:26px}
 .slot{width:42px;height:42px;font-size:20px}
 .act{width:54px;height:54px;font-size:20px}
 .act.big{width:66px;height:66px}
