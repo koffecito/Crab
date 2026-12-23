@@ -1,0 +1,79 @@
+/*
+#---------
+# BASE
+#---------
+*/
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#123;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#game,#confetti{position:fixed;inset:0;width:100%;height:100%;display:block}
+#confetti{pointer-events:none;z-index:30}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:#2b4a63;border-radius:12px;touch-action:none}
+.hidden{display:none!important}
+/*
+#---------
+# HUD
+#---------
+*/
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
+#progress{display:flex;align-items:center;gap:10px;max-width:700px;width:100%;margin:0 auto}
+#progress img{width:34px;height:34px;border-radius:8px;border:2px solid #fff}
+#track{position:relative;flex:1;height:12px;border-radius:8px;background:#0008;margin:0 6px}
+#fill{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#4cd964,#ffe066)}
+#track span{position:absolute;top:50%;transform:translate(-50%,-55%);font-size:20px}
+#info{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.chip{background:#0009;border-radius:20px;padding:4px 12px;font-size:14px}
+#pauseBtn{pointer-events:auto}
+#effects{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;min-height:26px}
+#effects span{background:#6a3fc0cc;border-radius:20px;padding:3px 10px;font-size:14px}
+#bottom{margin-top:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#slots,#actions{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}
+.slot{width:52px;height:52px;font-size:26px;background:#0007;border:3px solid #fff4}
+.slot.sel{border-color:#ffe066;background:#000a}
+.act{width:66px;height:66px;font-size:26px;position:relative;background:#000a;border:2px solid #fff6;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.act small{font-size:10px;opacity:.85}
+.act b{position:absolute;top:-6px;right:-6px;background:#e8453c;border-radius:12px;font-size:13px;min-width:22px;padding:1px 5px}
+.act b:empty{display:none}
+.act.off{opacity:.45}
+.act.big{width:82px;height:82px;border-radius:50%;background:#c77800dd;font-size:32px}
+/*
+#---------
+# DANGER
+#---------
+*/
+#danger{position:fixed;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 60px 20px #f00c;animation:pulse .6s infinite alternate}
+#danger div{position:absolute;top:120px;width:100%;text-align:center;font-weight:800;font-size:22px;color:#fff;text-shadow:0 0 8px #f00,0 2px 3px #000}
+@keyframes pulse{from{opacity:.45}to{opacity:1}}
+/*
+#---------
+# SCREENS
+#---------
+*/
+.screen{position:fixed;inset:0;z-index:20;display:flex;background:#001624cc;overflow-y:auto;padding:14px;touch-action:pan-y}
+.card{margin:auto;width:100%;max-width:460px;background:#14324a;border-radius:20px;padding:20px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #0008}
+.card button{padding:12px}
+.card .main{background:#2fa84f;font-size:20px;font-weight:700}
+h1{font-size:26px}
+.bases{display:flex;justify-content:center;align-items:center;gap:16px;font-size:26px}
+.bases img{width:72px;height:72px;border-radius:12px}
+#levels{display:flex;gap:8px}
+#levels button{flex:1;font-weight:700;border:3px solid transparent}
+#levels button.sel{border-color:#ffe066;background:#3d6a8c}
+#levels small{display:block;font-weight:400;font-size:11px;opacity:.8;margin-top:3px}
+ul{text-align:left;list-style-position:inside;font-size:14px;line-height:1.6}
+#catch{background:#000;padding:0;align-items:center;justify-content:center}
+#catchVideo{width:100%;height:100%;object-fit:contain}
+#skipBtn{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 16px;background:#fff3}
+#lose,#win{z-index:25}
+/*
+#---------
+# SMALL SCREENS
+#---------
+*/
+@media (max-height:500px){
+#progress img{width:26px;height:26px}
+.slot{width:42px;height:42px;font-size:20px}
+.act{width:54px;height:54px;font-size:20px}
+.act.big{width:66px;height:66px}
+#bottom{flex-direction:row;justify-content:flex-end;align-items:flex-end}
+#danger div{top:110px;font-size:18px}
+}

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Побег черепашки</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="danger" class="hidden"><div>Осторожно, краб рядом!</div></div>
+
+<div id="hud" class="hidden">
+  <div id="progress">
+    <img src="assets/tx.jpg" alt="TX">
+    <div id="track"><div id="fill"></div><span id="mCrab">🦀</span><span id="mTurtle">🐢</span></div>
+    <img src="assets/mrc.jpg" alt="MRC">
+  </div>
+  <div id="info">
+    <span id="crabStatus" class="chip"></span>
+    <span id="clock" class="chip"></span>
+    <button id="pauseBtn" class="chip" type="button">⏸</button>
+  </div>
+  <div id="effects"></div>
+  <div id="bottom">
+    <div id="slots">
+      <button type="button" class="slot" data-slot="0"></button>
+      <button type="button" class="slot" data-slot="1"></button>
+      <button type="button" class="slot" data-slot="2"></button>
+    </div>
+    <div id="actions">
+      <button type="button" class="act" id="btnHole">🕳️<b></b><small>Ямка E</small></button>
+      <button type="button" class="act" id="btnOcto">🐙<b></b><small>Кинуть Q</small></button>
+      <button type="button" class="act" id="btnRak">🦞<b></b><small>Рак R</small></button>
+      <button type="button" class="act big" id="btnUse">⚡<small>Пробел</small></button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="card">
+    <h1>🐢 Побег черепашки 🦀</h1>
+    <div class="bases"><img src="assets/tx.jpg" alt="TX"><span>➜</span><img src="assets/mrc.jpg" alt="MRC"></div>
+    <div id="levels">
+      <button type="button" data-level="easy" class="sel">Легко<small></small></button>
+      <button type="button" data-level="hard">Сложно<small></small></button>
+      <button type="button" data-level="extreme">Тяжело<small></small></button>
+    </div>
+    <ul>
+      <li>Добеги от базы TX до базы MRC и не попадись.</li>
+      <li>Движение: WASD, стрелки или джойстик.</li>
+      <li>E — ямка, Q — осьминожек, R — позвать рака.</li>
+      <li>Подбирай усиления. Пробел — использовать, 1–3 — выбрать.</li>
+      <li>P или Esc — пауза.</li>
+    </ul>
+    <button type="button" id="playBtn" class="main">Играть</button>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="card">
+    <h2>Пауза</h2>
+    <button type="button" id="resumeBtn" class="main">Продолжить</button>
+    <button type="button" class="toMenu">В меню</button>
+  </div>
+</div>
+
+<div id="catch" class="screen hidden">
+  <video id="catchVideo" src="assets/catch.mp4" preload="auto" playsinline></video>
+  <button type="button" id="skipBtn">Пропустить</button>
+</div>
+
+<div id="lose" class="screen hidden">
+  <div class="card">
+    <h2>🦀 Тебя поймали!</h2>
+    <p id="loseText"></p>
+    <button type="button" class="main again">Ещё раз</button>
+    <button type="button" class="toMenu">В меню</button>
+  </div>
+</div>
+
+<div id="win" class="screen hidden">
+  <div class="card">
+    <h2>🎉 Победа!</h2>
+    <p id="winText"></p>
+    <button type="button" class="main again">Ещё раз</button>
+    <button type="button" class="toMenu">В меню</button>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+<script src="js/config.js"></script>
+<script src="js/game.js"></script>
+<script src="js/art.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
