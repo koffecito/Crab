@@ -35,6 +35,34 @@ function setRecord(l, v) {
 
 const fmt = s => s.toFixed(1) + " с";
 
+const settings = { noAnim: false, noKeys: false };
+try {
+  Object.assign(settings, JSON.parse(localStorage.getItem("turtle-settings")));
+} catch {}
+
+function applySettings() {
+  document.body.classList.toggle("nokeys", settings.noKeys);
+  document.querySelectorAll(".toggle").forEach(b => b.setAttribute("aria-checked", String(!!settings[b.dataset.setting])));
+}
+
+function showChoice() {
+  $("#choice").textContent = SKINS[skin] + " · " + LEVELS[level].name;
+}
+
+document.querySelectorAll(".toggle").forEach(b => b.onclick = () => {
+  settings[b.dataset.setting] = !settings[b.dataset.setting];
+  try {
+    localStorage.setItem("turtle-settings", JSON.stringify(settings));
+  } catch {}
+  applySettings();
+});
+
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(o => o.classList.toggle("sel", o === b));
+  document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== b.dataset.tab));
+  $(".menu main").scrollTop = 0;
+});
+
 function buildSkins() {
   try {
     const saved = localStorage.getItem("turtle-skin");
@@ -63,6 +91,7 @@ function chooseSkin(id) {
   } catch {}
   document.querySelectorAll("#skins button").forEach(b => b.classList.toggle("sel", b.dataset.skin === id));
   $("#mTurtle").src = $('#skins [data-skin="' + id + '"] canvas').toDataURL();
+  showChoice();
 }
 
 function show(name) {
@@ -84,10 +113,12 @@ function show(name) {
 #---------
 */
 function start() {
-  video.muted = false;
-  const unlock = video.play();
-  video.pause();
-  if (unlock) unlock.catch(() => {});
+  if (!settings.noAnim) {
+    video.muted = false;
+    const unlock = video.play();
+    video.pause();
+    if (unlock) unlock.catch(() => {});
+  }
   document.activeElement.blur();
   newGame(level);
   resetInput();
@@ -96,6 +127,7 @@ function start() {
 
 function caught() {
   show("catch");
+  if (settings.noAnim) return showLose();
   video.currentTime = 0;
   video.muted = false;
   video.play().catch(() => {
@@ -132,6 +164,7 @@ function togglePause() {
 document.querySelectorAll("#levels button").forEach(b => b.onclick = () => {
   level = b.dataset.level;
   document.querySelectorAll("#levels button").forEach(o => o.classList.toggle("sel", o === b));
+  showChoice();
 });
 $("#playBtn").onclick = start;
 document.querySelectorAll(".again").forEach(b => b.onclick = start);
@@ -322,6 +355,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+applySettings();
 buildSkins();
 newGame(level);
 show("menu");
