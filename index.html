@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Побег черепашки</title>
 <link rel="stylesheet" href="style.css">
@@ -12,9 +14,9 @@
 
 <div id="hud" class="hidden">
   <div id="progress">
-    <img src="assets/tx.jpg" alt="TX">
+    <img data-icon="crab" alt="Логово Краба">
     <div id="track"><div id="fill"></div><img id="mCrab" data-icon="crab" alt=""><img id="mTurtle" alt=""></div>
-    <img src="assets/mrc.jpg" alt="MRC">
+    <img data-icon="hero" alt="Домик">
   </div>
   <div id="info">
     <span id="crabStatus" class="chip"></span>
@@ -31,16 +33,16 @@
     <button type="button" class="act" id="btnHole"><img data-icon="hole" alt=""><b></b><small>Ямка<span class="pc"> E</span></small></button>
     <button type="button" class="act" id="btnOcto"><img data-icon="octo" alt=""><b></b><small>Кинуть<span class="pc"> Q</span></small></button>
     <button type="button" class="act" id="btnRak"><img data-icon="rak" alt=""><b></b><small>Рак<span class="pc"> R</span></small></button>
-    <button type="button" class="act" id="btnUse"><img data-icon="bolt" alt=""><small><span class="pc">Пробел</span><span class="nopc">Буст</span></small></button>
+    <div id="ghost"></div>
   </div>
 </div>
 
 <div id="menu" class="screen">
   <div class="menu">
     <header>
-      <img src="assets/tx.jpg" alt="TX">
+      <img data-icon="crab" alt="Логово Краба">
       <h1>Побег<br><span>черепашки</span></h1>
-      <img src="assets/mrc.jpg" alt="MRC">
+      <img data-icon="hero" alt="Домик">
     </header>
     <nav id="tabs">
       <button type="button" data-tab="skins" class="sel"><i><img data-icon="hero" alt=""></i>Герой</button>
@@ -71,9 +73,11 @@
         <button type="button" class="toggle" data-setting="stickLeft" role="switch">
           <span><b>Джойстик слева</b><small>Кнопки переедут вправо.</small></span><i></i>
         </button>
-        <button type="button" class="toggle" data-setting="bigKeys" role="switch">
-          <span><b>Крупные кнопки</b><small>Увеличивает кнопки умений.</small></span><i></i>
+        <button type="button" class="toggle" data-setting="fixedStick" role="switch">
+          <span><b>Неподвижный джойстик</b><small>Стоит на одном месте.</small></span><i></i>
         </button>
+        <button type="button" class="row" id="editBtn"><b>Настроить кнопки</b><small>Места, размер и прозрачность.</small></button>
+        <button type="button" class="row fullBtn"><b>На весь экран</b><small class="fullHint">Включить или выключить.</small></button>
         <button type="button" class="toggle" data-setting="noAnim" role="switch">
           <span><b>Отключить анимацию при проигрыше</b><small>Сразу показывает экран поражения.</small></span><i></i>
         </button>
@@ -83,7 +87,7 @@
       </section>
       <section data-panel="help" class="hidden">
         <h3><img data-icon="target" alt="">Цель</h3>
-        <p>Добеги от базы TX до базы MRC и не попадись.</p>
+        <p>Убеги из Логова Краба и доберись до Домика.</p>
         <h3><img data-icon="gear" alt="">Управление</h3>
         <p>Движение: джойстик<span class="pc">, WASD или стрелки</span>.</p>
         <p class="pc">Пауза: P или Esc.</p>
@@ -94,7 +98,7 @@
         <p><img data-icon="rak" alt="">Рак<span class="pc"> (R)</span>: тащит краба в пещерку.</p>
         <h3><img data-icon="bolt" alt="">Усиления</h3>
         <p>Подбирай их на песке.</p>
-        <p>Нажми на слот, чтобы сразу применить.<span class="pc"><br>На клавиатуре: 1–3 выбирают, Пробел применяет.</span></p>
+        <p>Нажми на квадратный слот, чтобы сразу применить.<br>Рак-подмога даёт вызов без ожидания на круглой кнопке рака.<span class="pc"><br>На клавиатуре: 1–3 выбирают, Пробел применяет.</span></p>
         <h3><img data-icon="rooster" alt="">Петух</h3>
         <p>Только на «Тяжело». Уходи из красных кругов.</p>
       </section>
@@ -111,19 +115,27 @@
   <div class="card">
     <h2>Пауза</h2>
     <button type="button" id="resumeBtn" class="main">Продолжить</button>
+    <button type="button" class="fullBtn">На весь экран</button>
+    <small class="fullHint"></small>
     <button type="button" class="toMenu">В меню</button>
   </div>
 </div>
 
-<div id="catch" class="screen hidden">
-  <video id="catchVideo" src="assets/catch.mp4" preload="auto" playsinline></video>
-  <button type="button" id="skipBtn">Пропустить</button>
+<div id="editor" class="hidden">
+  <p>Перетаскивай кнопки и джойстик.</p>
+  <label>Размер<input type="range" id="sizeRange" min="70" max="150" step="5"></label>
+  <label>Прозрачность<input type="range" id="alphaRange" min="30" max="100" step="5"></label>
+  <div>
+    <button type="button" id="resetLayout">Сбросить</button>
+    <button type="button" id="doneLayout">Готово</button>
+  </div>
 </div>
 
 <div id="lose" class="screen hidden">
-  <div class="card">
-    <h2>🦀 Тебя поймали!</h2>
+  <div class="caughtBox">
+    <h2>Вас поймали!</h2>
     <p id="loseText"></p>
+    <video id="catchVideo" src="assets/catch.mp4" preload="auto" playsinline></video>
     <button type="button" class="main again">Ещё раз</button>
     <button type="button" class="toMenu">В меню</button>
   </div>
@@ -144,6 +156,7 @@
 <script src="js/game.js"></script>
 <script src="js/art.js"></script>
 <script src="js/icons.js"></script>
+<script src="js/layout.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
