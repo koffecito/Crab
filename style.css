@@ -9,6 +9,8 @@ canvas#game,#confetti{position:fixed;inset:0;width:100%;height:100%;display:bloc
 #confetti{pointer-events:none;z-index:30}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:#2b4a63;border-radius:12px;touch-action:none}
 .hidden{display:none!important}
+.nopc,.nokeys .pc{display:none!important}
+.nokeys .nopc{display:inline!important}
 /*
 #---------
 # HUD
@@ -56,20 +58,63 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#2b4a63;bor
 h1{font-size:26px}
 .bases{display:flex;justify-content:center;align-items:center;gap:16px;font-size:26px}
 .bases img{width:72px;height:72px;border-radius:12px}
-#skins{display:flex;gap:6px}
-#skins button{flex:1;min-width:0;padding:4px 0;border:3px solid transparent}
-#skins button.sel{border-color:#ffe066;background:#3d6a8c}
-#skins canvas{width:100%;max-width:60px;aspect-ratio:1;display:block;margin:0 auto}
-#skins small{display:block;font-size:10px}
-#levels{display:flex;gap:8px}
-#levels button{flex:1;font-weight:700;border:3px solid transparent}
-#levels button.sel{border-color:#ffe066;background:#3d6a8c}
-#levels small{display:block;font-weight:400;font-size:11px;opacity:.8;margin-top:3px}
-ul{text-align:left;list-style-position:inside;font-size:14px;line-height:1.6}
 #catch{background:#000;padding:0;align-items:center;justify-content:center}
 #catchVideo{width:100%;height:100%;object-fit:contain}
 #skipBtn{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 16px;background:#fff3}
 #lose,#win{z-index:25}
+/*
+#---------
+# MENU
+#---------
+*/
+#menu{padding:10px;background:linear-gradient(160deg,#06263bd9,#0b4a5ed9 55%,#3a1430e6);overflow:hidden}
+.menu{margin:auto;width:100%;max-width:520px;height:100%;max-height:720px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:24px;background:#0d2236f2;border:1px solid #ffffff24;box-shadow:0 20px 60px #000a}
+.menu header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.menu header img{width:58px;height:58px;border-radius:14px;border:2px solid #ffffff55}
+.menu h1{font-size:18px;line-height:1.05;text-transform:uppercase;letter-spacing:4px;text-align:center}
+.menu h1 span{font-size:25px;letter-spacing:1px;color:#ffd34d;text-shadow:0 3px 0 #a4481a}
+#tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#0006}
+#tabs button{flex:1;min-width:0;padding:7px 2px;background:transparent;font-size:11px;font-weight:600;color:#ffffffa8}
+#tabs i{display:block;font-style:normal;font-size:20px}
+#tabs button.sel{background:linear-gradient(#ffd34d,#ff9f2e);color:#2a1600}
+.menu main{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:2px}
+#skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#skins button,#levels button,.toggle{background:#ffffff12;border:2px solid #ffffff14;border-radius:16px}
+#skins button{padding:8px 2px}
+#skins button.sel,#levels button.sel{border-color:#ffd34d;background:#ffd34d26;box-shadow:0 0 14px #ffd34d55}
+#skins canvas{width:80%;max-width:96px;aspect-ratio:1;display:block;margin:0 auto}
+#skins small{display:block;font-size:13px;font-weight:600}
+#levels,section[data-panel=settings]{display:flex;flex-direction:column;gap:8px}
+#levels button{display:grid;grid-template-columns:1fr auto;gap:3px 8px;text-align:left;padding:13px 14px}
+#levels b{font-size:19px}
+#levels span{grid-column:1/-1;grid-row:2;font-size:13px;opacity:.75}
+#levels small{font-size:12px;color:#ffd34d;align-self:center}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:14px}
+.toggle b{display:block;font-size:15px}
+.toggle small{display:block;font-size:12px;opacity:.7;margin-top:3px}
+.toggle i{flex:none;width:50px;height:28px;border-radius:20px;background:#0008;position:relative}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle[aria-checked=true] i{background:#2fbf60}
+.toggle[aria-checked=true] i::after{left:25px}
+section[data-panel=help]{font-size:14px;line-height:1.55}
+section[data-panel=help] h3{font-size:15px;color:#ffd34d;margin-top:10px}
+section[data-panel=help] h3:first-child{margin-top:0}
+.menu footer{display:flex;flex-direction:column;gap:7px;text-align:center}
+#choice{font-size:13px;opacity:.85}
+#playBtn{padding:13px;font-size:21px;font-weight:800;text-transform:uppercase;letter-spacing:2px;background:linear-gradient(#45d16b,#1f9a45);box-shadow:0 4px 0 #12662c}
+#playBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #12662c}
+.note{font-size:10px;line-height:1.4;opacity:.6}
+@media (max-height:560px){
+.menu{max-width:760px;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto auto 1fr;gap:8px 12px;padding:10px}
+.menu header{grid-area:1/1}
+.menu header img{width:42px;height:42px}
+.menu h1{font-size:12px;letter-spacing:2px}
+.menu h1 span{font-size:17px}
+#tabs{grid-area:2/1;flex-wrap:wrap}
+#tabs button{flex:1 1 45%}
+.menu footer{grid-area:3/1;justify-content:flex-end;min-height:0}
+.menu main{grid-area:1/2/4/3}
+}
 /*
 #---------
 # SMALL SCREENS

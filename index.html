@@ -29,34 +29,68 @@
       <button type="button" class="slot" data-slot="2"></button>
     </div>
     <div id="actions">
-      <button type="button" class="act" id="btnHole">🕳️<b></b><small>Ямка E</small></button>
-      <button type="button" class="act" id="btnOcto">🐙<b></b><small>Кинуть Q</small></button>
-      <button type="button" class="act" id="btnRak">🦞<b></b><small>Рак R</small></button>
-      <button type="button" class="act big" id="btnUse">⚡<small>Пробел</small></button>
+      <button type="button" class="act" id="btnHole">🕳️<b></b><small>Ямка<span class="pc"> E</span></small></button>
+      <button type="button" class="act" id="btnOcto">🐙<b></b><small>Кинуть<span class="pc"> Q</span></small></button>
+      <button type="button" class="act" id="btnRak">🦞<b></b><small>Рак<span class="pc"> R</span></small></button>
+      <button type="button" class="act big" id="btnUse">⚡<small><span class="pc">Пробел</span><span class="nopc">Буст</span></small></button>
     </div>
   </div>
 </div>
 
 <div id="menu" class="screen">
-  <div class="card">
-    <h1>🐢 Побег черепашки 🦀</h1>
-    <div class="bases"><img src="assets/tx.jpg" alt="TX"><span>➜</span><img src="assets/mrc.jpg" alt="MRC"></div>
-    <div id="skins"></div>
-    <div id="levels">
-      <button type="button" data-level="easy" class="sel">Легко<small></small></button>
-      <button type="button" data-level="hard">Сложно<small></small></button>
-      <button type="button" data-level="extreme">Тяжело<small></small></button>
-    </div>
-    <ul>
-      <li>Добеги от базы TX до базы MRC и не попадись.</li>
-      <li>Движение: WASD, стрелки или джойстик.</li>
-      <li>E — ямка, Q — осьминожек, R — позвать рака.</li>
-      <li>Подбирай усиления. Пробел — использовать, 1–3 — выбрать.</li>
-      <li>На «Тяжело» с неба падает петух. Уходи из красных кругов.</li>
-      <li>P или Esc — пауза.</li>
-    </ul>
-    <button type="button" id="playBtn" class="main">Играть</button>
-    <p class="note">Эта игра не несёт цели кого-либо оскорбить.<br>Все совпадения случайны.<br>Игра сделана сугубо в сатирических целях.</p>
+  <div class="menu">
+    <header>
+      <img src="assets/tx.jpg" alt="TX">
+      <h1>Побег<br><span>черепашки</span></h1>
+      <img src="assets/mrc.jpg" alt="MRC">
+    </header>
+    <nav id="tabs">
+      <button type="button" data-tab="skins" class="sel"><i>🎭</i>Герой</button>
+      <button type="button" data-tab="levels"><i>🔥</i>Сложность</button>
+      <button type="button" data-tab="settings"><i>⚙️</i>Настройки</button>
+      <button type="button" data-tab="help"><i>📖</i>Как играть</button>
+    </nav>
+    <main>
+      <section data-panel="skins">
+        <div id="skins"></div>
+      </section>
+      <section data-panel="levels" class="hidden">
+        <div id="levels">
+          <button type="button" data-level="easy" class="sel"><b>🌴 Легко</b><span>Только краб. Много усилений.</span><small></small></button>
+          <button type="button" data-level="hard"><b>🦖 Сложно</b><span>Краб быстрее. Приходит Риплилоид.</span><small></small></button>
+          <button type="button" data-level="extreme"><b>🐓 Тяжело</b><span>Всё быстрее. С неба падает петух.</span><small></small></button>
+        </div>
+      </section>
+      <section data-panel="settings" class="hidden">
+        <button type="button" class="toggle" data-setting="noAnim" role="switch">
+          <span><b>Отключить анимацию при проигрыше</b><small>Сразу показывает экран поражения.</small></span><i></i>
+        </button>
+        <button type="button" class="toggle" data-setting="noKeys" role="switch">
+          <span><b>Убрать кнопки для ПК</b><small>Скрывает названия клавиш.</small></span><i></i>
+        </button>
+      </section>
+      <section data-panel="help" class="hidden">
+        <h3>🎯 Цель</h3>
+        <p>Добеги от базы TX до базы MRC и не попадись.</p>
+        <h3>🕹️ Управление</h3>
+        <p>Движение: джойстик<span class="pc">, WASD или стрелки</span>.</p>
+        <p class="pc">Пауза: P или Esc.</p>
+        <h3>🛠️ Умения</h3>
+        <p>🕳️ Ямка<span class="pc"> (E)</span>: враг проваливается.</p>
+        <p>🐙 Осьминожек<span class="pc"> (Q)</span>: оглушает врага.</p>
+        <p>🦞 Рак<span class="pc"> (R)</span>: тащит краба в пещерку.</p>
+        <h3>⚡ Усиления</h3>
+        <p>Подбирай их на песке.</p>
+        <p>Выбери слот<span class="pc"> (1–3)</span> и жми кнопку ⚡<span class="pc"> или Пробел</span>.</p>
+        <h3>🐓 Петух</h3>
+        <p>Только на «Тяжело». Уходи из красных кругов.</p>
+      </section>
+    </main>
+    <footer>
+      <p id="choice"></p>
+      <button type="button" id="playBtn">▶ Играть</button>
+      <p class="note">Эта игра не несёт цели кого-либо оскорбить.<br>Все совпадения случайны.<br>Игра сделана сугубо в сатирических целях.</p>
+    </footer>
   </div>
 </div>
 
