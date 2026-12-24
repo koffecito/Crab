@@ -73,9 +73,19 @@ h1{font-size:26px}
 .menu header img{width:58px;height:58px;border-radius:14px;border:2px solid #ffffff55}
 .menu h1{font-size:18px;line-height:1.05;text-transform:uppercase;letter-spacing:4px;text-align:center}
 .menu h1 span{font-size:25px;letter-spacing:1px;color:#ffd34d;text-shadow:0 3px 0 #a4481a}
-#tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#0006}
-#tabs button{flex:1;min-width:0;padding:7px 2px;background:transparent;font-size:11px;font-weight:600;color:#ffffffa8}
-#tabs i{display:block;font-style:normal;font-size:20px}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:#0006}
+#tabs button{min-width:0;padding:5px 2px;background:transparent;font-size:11px;font-weight:600;color:#ffffffa8}
+#tabs i{display:block;font-style:normal;font-size:17px}
+#maps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#maps button{background:#ffffff12;border:2px solid #ffffff14;border-radius:16px;padding:6px;font-weight:700}
+#maps button.sel{border-color:#ffd34d;background:#ffd34d26;box-shadow:0 0 14px #ffd34d55}
+#maps canvas{display:block;width:100%;border-radius:10px;margin-bottom:5px}
+#rating{display:flex;flex-direction:column;gap:8px}
+#rating article{display:grid;grid-template-columns:42% 1fr;gap:10px;align-items:center;padding:8px;border-radius:16px;background:#ffffff12}
+#rating canvas{width:100%;border-radius:10px}
+#rating h3{font-size:15px;color:#ffd34d;margin-bottom:3px}
+#rating dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
+#rating dd{font-weight:700;text-align:right}
 #tabs button.sel{background:linear-gradient(#ffd34d,#ff9f2e);color:#2a1600}
 .menu main{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:2px}
 #skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -110,8 +120,9 @@ section[data-panel=help] h3:first-child{margin-top:0}
 .menu header img{width:42px;height:42px}
 .menu h1{font-size:12px;letter-spacing:2px}
 .menu h1 span{font-size:17px}
-#tabs{grid-area:2/1;flex-wrap:wrap}
-#tabs button{flex:1 1 45%}
+#tabs{grid-area:2/1;grid-template-columns:repeat(2,1fr)}
+#tabs button{font-size:10px;padding:2px}
+#tabs i{display:inline;font-size:13px;margin-right:3px}
 .menu footer{grid-area:3/1;justify-content:flex-end;min-height:0}
 .menu main{grid-area:1/2/4/3}
 }

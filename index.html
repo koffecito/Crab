@@ -46,7 +46,9 @@
     </header>
     <nav id="tabs">
       <button type="button" data-tab="skins" class="sel"><i>🎭</i>Герой</button>
+      <button type="button" data-tab="maps"><i>🗺️</i>Карта</button>
       <button type="button" data-tab="levels"><i>🔥</i>Сложность</button>
+      <button type="button" data-tab="rating"><i>🏆</i>Рейтинг</button>
       <button type="button" data-tab="settings"><i>⚙️</i>Настройки</button>
       <button type="button" data-tab="help"><i>📖</i>Как играть</button>
     </nav>
@@ -54,10 +56,16 @@
       <section data-panel="skins">
         <div id="skins"></div>
       </section>
+      <section data-panel="maps" class="hidden">
+        <div id="maps"></div>
+      </section>
+      <section data-panel="rating" class="hidden">
+        <div id="rating"></div>
+      </section>
       <section data-panel="levels" class="hidden">
         <div id="levels">
           <button type="button" data-level="easy" class="sel"><b>🌴 Легко</b><span>Только краб. Много усилений.</span><small></small></button>
-          <button type="button" data-level="hard"><b>🦖 Сложно</b><span>Краб быстрее. Приходит Риплилоид.</span><small></small></button>
+          <button type="button" data-level="hard"><b>🦖 Сложно</b><span>Краб быстрее. Приходит рептилоид.</span><small></small></button>
           <button type="button" data-level="extreme"><b>🐓 Тяжело</b><span>Всё быстрее. С неба падает петух.</span><small></small></button>
         </div>
       </section>
@@ -75,6 +83,7 @@
         <h3>🕹️ Управление</h3>
         <p>Движение: джойстик<span class="pc">, WASD или стрелки</span>.</p>
         <p class="pc">Пауза: P или Esc.</p>
+        <p>Дорога поворачивает, меняй направление вместе с ней.</p>
         <h3>🛠️ Умения</h3>
         <p>🕳️ Ямка<span class="pc"> (E)</span>: враг проваливается.</p>
         <p>🐙 Осьминожек<span class="pc"> (Q)</span>: оглушает врага.</p>
@@ -127,6 +136,7 @@
 
 <canvas id="confetti"></canvas>
 <script src="js/config.js"></script>
+<script src="js/track.js"></script>
 <script src="js/game.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ui.js"></script>
