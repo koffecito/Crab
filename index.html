@@ -163,11 +163,18 @@
 <script src="js/layout.js"></script>
 <script src="js/ui.js"></script>
 <script>
-  if (window.Telegram?.WebApp) {
-    const tg = window.Telegram.WebApp;
+  const tg = window.Telegram?.WebApp;
 
+  if (tg) {
     tg.ready();
     tg.expand();
+
+    tg.setHeaderColor("#0B2029");
+    tg.setBackgroundColor("#0B2029");
+
+    if (tg.requestFullscreen) {
+      tg.requestFullscreen();
+    }
   }
 </script>
 </body>
