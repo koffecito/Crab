@@ -65,8 +65,6 @@ function buildTrack(id) {
       a
     };
   };
-  const line = new Path2D();
-  points.forEach((p, i) => i ? line.lineTo(p.x, p.y) : line.moveTo(p.x, p.y));
   const far = (px, py) => points.every((p, i) => i % 4 || Math.hypot(p.x - px, p.y - py) > 325);
   const decor = [], specks = [];
   for (let s = -1400, i = 0; s < 8600; s += 140, i++) {
@@ -80,5 +78,5 @@ function buildTrack(id) {
       specks.push({ ...map(s + j * 47, 40 + r * 530), h: r });
     }
   }
-  return trackCache[id] = { id, theme: MAPS[id], angle: angleAt, map, line, decor, specks };
+  return trackCache[id] = { id, theme: MAPS[id], angle: angleAt, map, points, decor, specks };
 }

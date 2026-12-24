@@ -355,32 +355,77 @@ const DECOR = {
   }
 };
 
-function drawBackground(c, view, time) {
-  const { x, y, w, h } = view, track = G.track, theme = track.theme;
-  const near = (p, m) => p.x > x - m && p.x < x + w + m && p.y > y - m && p.y < y + h + m;
+const TILE = 384;
+const tiles = new Map();
+let tileKey = "";
+
+function paintGround(c, i, j, size) {
+  const track = G.track, theme = track.theme, x = i * size, y = j * size;
+  const near = (p, m) => p.x > x - m && p.x < x + size + m && p.y > y - m && p.y < y + size + m;
   c.fillStyle = theme.outer;
-  c.fillRect(x, y, w, h);
-  for (let gx = Math.floor(x / 130) - 1; gx * 130 < x + w; gx++) {
-    for (let gy = Math.floor(y / 90) - 1; gy * 90 < y + h; gy++) {
-      const px = gx * 130 + (gy % 2) * 65 + Math.sin(time * 1.5 + gy) * 12, py = gy * 90;
+  c.fillRect(x - 2, y - 2, size + 4, size + 4);
+  for (let gx = Math.floor(x / 130) - 1; gx * 130 < x + size; gx++) {
+    for (let gy = Math.floor(y / 90) - 1; gy * 90 < y + size + 90; gy++) {
+      const px = gx * 130 + (gy & 1) * 65, py = gy * 90;
       line(c, theme.ripple, 3, px, py, px + 16, py - 6, px + 32, py);
     }
+  }
+  const road = new Path2D();
+  let open = false;
+  for (const p of track.points) {
+    if (near(p, 340)) {
+      if (open) road.lineTo(p.x, p.y);
+      else road.moveTo(p.x, p.y);
+      open = true;
+    } else open = false;
   }
   c.lineJoin = "round";
   c.lineCap = "round";
   c.strokeStyle = theme.edge;
   c.lineWidth = TRACK.width + 34;
-  c.stroke(track.line);
+  c.stroke(road);
   c.strokeStyle = theme.ground;
   c.lineWidth = TRACK.width;
-  c.stroke(track.line);
+  c.stroke(road);
   for (const p of track.specks) if (near(p, 10)) oval(c, p.x, p.y, 3 + p.h * 3, 2, theme.speck);
-  c.setLineDash([28, 60]);
-  c.strokeStyle = theme.speck;
-  c.lineWidth = 6;
-  c.stroke(track.line);
-  c.setLineDash([]);
-  for (const d of track.decor) if (near(d, 90)) DECOR[theme.decor](c, d, time);
+  for (let n = 0; n < track.points.length - 2; n += 5) {
+    const p = track.points[n], q = track.points[n + 1];
+    if (near(p, 40)) line(c, theme.speck, 6, p.x, p.y, q.x, q.y);
+  }
+  for (const d of track.decor) if (near(d, 100)) DECOR[theme.decor](c, d, 0);
+}
+
+function drawBackground(c, view) {
+  const m = c.getTransform(), k = m.a, size = TILE / k;
+  const key = G.track.id + " " + k;
+  if (key !== tileKey) {
+    tiles.clear();
+    tileKey = key;
+  }
+  const left = Math.floor(view.x / size), right = Math.floor((view.x + view.w) / size);
+  const top = Math.floor(view.y / size), bottom = Math.floor((view.y + view.h) / size);
+  const limit = (right - left + 3) * (bottom - top + 3);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = left; i <= right; i++) {
+    for (let j = top; j <= bottom; j++) {
+      const id = i + "," + j;
+      let tile = tiles.get(id);
+      if (tile) tiles.delete(id);
+      else {
+        if (tiles.size >= limit) {
+          const [old, spare] = tiles.entries().next().value;
+          tiles.delete(old);
+          tile = spare;
+        } else tile = Object.assign(document.createElement("canvas"), { width: TILE, height: TILE });
+        const g = tile.getContext("2d");
+        g.setTransform(k, 0, 0, k, -i * TILE, -j * TILE);
+        paintGround(g, i, j, size);
+      }
+      tiles.set(id, tile);
+      c.drawImage(tile, i * TILE + Math.round(m.e), j * TILE + Math.round(m.f));
+    }
+  }
+  c.setTransform(m.a, m.b, m.c, m.d, Math.round(m.e), Math.round(m.f));
 }
 
 function drawBase(c, s, img, name) {
@@ -441,7 +486,7 @@ function drawCave(c, v, busy, left) {
 */
 function render(c, view, time) {
   const g = G, t = onTrack(g.turtle), cr = onTrack(g.crab);
-  drawBackground(c, view, time);
+  drawBackground(c, view);
   drawBase(c, 100, logos.tx, "TX");
   drawBase(c, WORLD.finish + 120, logos.mrc, "MRC");
   for (const raw of g.caves) {
