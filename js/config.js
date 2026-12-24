@@ -39,12 +39,12 @@ const LEVELS = {
 #---------
 */
 const BOOSTS = {
-  octo: { icon: "🐙", name: "Осьминожки +3", instant: true, weight: 3 },
-  shovel: { icon: "⛏️", name: "Ямки +5", instant: true, weight: 3 },
-  turbo: { icon: "🚀", name: "Турбо-панцирь", time: 5, weight: 3 },
-  shield: { icon: "🛡️", name: "Щит-пузырь", time: 4, weight: 2 },
-  rak: { icon: "🦞", name: "Рак-подмога", weight: 1 },
-  net: { icon: "🕸️", name: "Липкая водоросль", time: 4, weight: 2 },
-  invis: { icon: "👻", name: "Невидимость", time: 3, weight: 2 },
-  magnet: { icon: "🧲", name: "Магнит", time: 8, weight: 1 }
+  octo: { name: "Осьминожки +3", instant: true, weight: 3 },
+  shovel: { name: "Ямки +5", instant: true, weight: 3 },
+  turbo: { name: "Турбо-панцирь", time: 5, weight: 3 },
+  shield: { name: "Щит-пузырь", time: 4, weight: 2 },
+  rak: { name: "Рак-подмога", weight: 1 },
+  net: { name: "Липкая водоросль", time: 4, weight: 2 },
+  invis: { name: "Невидимость", time: 3, weight: 2 },
+  magnet: { name: "Магнит", time: 8, weight: 1 }
 };

@@ -36,13 +36,15 @@ function setRecord(m, l, v) {
 
 const fmt = s => s.toFixed(1) + " с";
 
-const settings = { noAnim: false, noKeys: false };
+const settings = { noAnim: false, noKeys: false, stickLeft: false, bigKeys: false };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem("turtle-settings")));
 } catch {}
 
 function applySettings() {
   document.body.classList.toggle("nokeys", settings.noKeys);
+  document.body.classList.toggle("stickleft", settings.stickLeft);
+  document.body.classList.toggle("bigkeys", settings.bigKeys);
   document.querySelectorAll(".toggle").forEach(b => b.setAttribute("aria-checked", String(!!settings[b.dataset.setting])));
 }
 
@@ -124,7 +126,7 @@ function buildSkins() {
     icon.width = icon.height = 160;
     const c = icon.getContext("2d");
     c.scale(1.8, 1.8);
-    HEROES[id](c, { x: 46, y: 52, dir: 0, moving: false }, 0);
+    sticker(c, 46, 52, "menu " + id, a => HEROES[id](a, { x: 0, y: 0, dir: 0, moving: false }, 0), 130);
     const button = document.createElement("button");
     button.type = "button";
     button.append(icon, Object.assign(document.createElement("small"), { textContent: name }));
@@ -231,6 +233,7 @@ document.addEventListener("visibilitychange", () => {
 #---------
 */
 const keys = new Set();
+const touch = matchMedia("(pointer: coarse)");
 let stick = null;
 
 function resetInput() {
@@ -277,20 +280,25 @@ for (const type of ["pointerup", "pointercancel"]) {
 }
 
 function press(sel, fn) {
-  $(sel).addEventListener("pointerdown", e => {
+  const el = $(sel);
+  el.addEventListener("pointerdown", e => {
     e.preventDefault();
+    el.classList.add("down");
     if (mode === "run") fn();
   });
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(type, () => el.classList.remove("down"));
 }
 press("#btnHole", digHole);
 press("#btnOcto", throwOcto);
 press("#btnRak", () => callRak(false));
 press("#btnUse", useBoost);
 press("#pauseBtn", togglePause);
-document.querySelectorAll(".slot").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault();
-  if (mode === "run") selectSlot(Number(b.dataset.slot));
-}));
+for (let i = 0; i < 3; i++) {
+  press('.slot[data-slot="' + i + '"]', () => {
+    selectSlot(i);
+    useBoost();
+  });
+}
 
 function readInput() {
   const has = (...k) => k.some(c => keys.has(c)) ? 1 : 0;
@@ -315,7 +323,7 @@ function put(sel, prop, value) {
   cache.set(key, value);
   const el = $(sel);
   if (prop === "text") el.textContent = value;
-  else if (prop === "left" || prop === "width") el.style[prop] = value;
+  else if (prop === "left" || prop === "width" || prop === "backgroundImage") el.style[prop] = value;
   else el.classList.toggle(prop, value);
 }
 
@@ -343,14 +351,18 @@ function hud() {
   put("#btnRak", "off", G.rakCd > 0);
   put("#btnUse", "off", !G.slots[G.sel]);
   G.slots.forEach((s, i) => {
-    put('.slot[data-slot="' + i + '"]', "text", s ? BOOSTS[s].icon : "");
+    put('.slot[data-slot="' + i + '"]', "backgroundImage", s ? "url(" + iconURL(s) + ")" : "none");
     put('.slot[data-slot="' + i + '"]', "sel", G.sel === i);
   });
-  const active = Object.keys(G.fx).filter(k => G.fx[k] > 0).map(k => BOOSTS[k].icon + " " + Math.ceil(G.fx[k]) + "с");
+  const active = Object.keys(G.fx).filter(k => G.fx[k] > 0).map(k => k + ":" + Math.ceil(G.fx[k]));
   const sig = active.join("|");
   if (cache.get("fx") !== sig) {
     cache.set("fx", sig);
-    $("#effects").replaceChildren(...active.map(a => Object.assign(document.createElement("span"), { textContent: a })));
+    $("#effects").replaceChildren(...active.map(a => {
+      const [kind, left] = a.split(":"), chip = document.createElement("span");
+      chip.append(Object.assign(new Image(), { src: iconURL(kind), alt: "" }), left + "с");
+      return chip;
+    }));
   }
   put("#danger", "hidden", !(threat() < 180));
 }
@@ -369,10 +381,16 @@ function draw() {
   const camY = p.y + Math.sin(p.a) * look - vh / 2;
   ctx.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, -camY * s * dpr);
   render(ctx, { x: camX, y: camY, w: vw, h: vh }, clockTime);
-  if (stick) {
+  if (mode === "run" && (stick || touch.matches)) {
+    const x = stick ? stick.ox : settings.stickLeft ? 90 : w - 90, y = stick ? stick.oy : h - 110;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    oval(ctx, stick.ox, stick.oy, 56, 56, "#0004");
-    oval(ctx, stick.ox + stick.x * 50, stick.oy + stick.y * 50, 26, 26, "#fffc");
+    ctx.globalAlpha = stick ? 1 : 0.55;
+    oval(ctx, x, y, 59, 59, "#2a1a22aa");
+    oval(ctx, x, y, 54, 54, "#ffffff44");
+    const kx = x + (stick ? stick.x * 50 : 0), ky = y + (stick ? stick.y * 50 : 0);
+    oval(ctx, kx, ky, 29, 29, INK);
+    oval(ctx, kx, ky, 25, 25, "#fff6d8");
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -405,6 +423,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+document.querySelectorAll("img[data-icon]").forEach(i => i.src = iconURL(i.dataset.icon));
 applySettings();
 buildSkins();
 buildMaps();

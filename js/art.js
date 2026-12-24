@@ -26,14 +26,6 @@ function line(c, color, width, ...p) {
   c.stroke();
 }
 
-function emoji(c, ch, x, y, size) {
-  c.font = size + "px system-ui, 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillStyle = "#000";
-  c.fillText(ch, x, y);
-}
-
 function eyes(c, x, y, gap, angry) {
   for (const s of [-1, 1]) {
     oval(c, x + s * gap, y, 6, 7, "#fff");
@@ -52,7 +44,6 @@ function drawTurtle(c, t, time) {
   c.save();
   c.translate(t.x, t.y);
   c.scale(flip, 1);
-  oval(c, 0, 20, 30, 7, "#0003");
   oval(c, -17 + step, 13, 8, 10, "#5fbf4a");
   oval(c, 14 - step, 13, 8, 10, "#5fbf4a");
   oval(c, -29, 6, 7, 4, "#5fbf4a");
@@ -72,7 +63,6 @@ function drawChicken(c, t, time) {
   c.save();
   c.translate(t.x, t.y);
   c.scale(flip, 1);
-  oval(c, 0, 24, 26, 6, "#0003");
   line(c, "#f39c12", 4, -7, 12, -7 + step, 23, step, 23);
   line(c, "#f39c12", 4, 7, 12, 7 - step, 23, 14 - step, 23);
   oval(c, -22, -8, 10, 14, "#e8e8e8", -0.6);
@@ -92,7 +82,6 @@ function drawBeaver(c, t, time) {
   c.save();
   c.translate(t.x, t.y);
   c.scale(flip, 1);
-  oval(c, 0, 24, 32, 7, "#0003");
   oval(c, -31, 10, 17, 9, "#4a3526", 0.3);
   line(c, "#7a5a44", 1.5, -43, 7, -22, 18);
   line(c, "#7a5a44", 1.5, -38, 16, -26, 6);
@@ -117,7 +106,6 @@ function drawWorm(c, t, time) {
   c.save();
   c.translate(t.x, t.y);
   c.scale(flip, 1);
-  oval(c, -6, 19, 38, 6, "#0003");
   for (let i = 4; i >= 1; i--) oval(c, 10 - i * 11, 8 + Math.sin(k + i * 1.4) * 5, 11 - i * 0.8, 11 - i * 0.8, i % 2 ? "#e8849a" : "#f59bb0");
   oval(c, 17, -3, 16, 15, "#f59bb0");
   eyes(c, 20, -10, 7, false);
@@ -131,7 +119,6 @@ function drawNut(c, t, time) {
   c.save();
   c.translate(t.x, t.y);
   c.scale(flip, 1);
-  oval(c, 0, 29, 24, 6, "#0003");
   line(c, "#4a2c12", 5, -8, 12, -9 + step, 28, -1 + step, 28);
   line(c, "#4a2c12", 5, 8, 12, 9 - step, 28, 17 - step, 28);
   oval(c, 0, -5, 22, 23, "#b87a3d");
@@ -186,8 +173,11 @@ function drawStrikeZones(c, time) {
 function drawRoosters(c, time) {
   for (const raw of G.strikes) {
     const s = onTrack(raw);
-    if (s.hit) drawRooster(c, s.x, s.y - 10, 0);
-    else if (s.t < 0.5) drawRooster(c, s.x, s.y - 10 - s.t / 0.5 * 600, time);
+    if (s.hit) sticker(c, s.x, s.y - 10, "rooster 0", r => drawRooster(r, 0, 0, 0));
+    else if (s.t < 0.5) {
+      const frame = frameOf(time * 25);
+      sticker(c, s.x, s.y - 10 - s.t / 0.5 * 600, "rooster " + frame, r => drawRooster(r, 0, 0, phaseOf(frame) / 25));
+    }
   }
 }
 
@@ -196,7 +186,6 @@ function drawCrab(c, e, time) {
   const w = moving ? e.walk : time * (e.state === "stun" ? 0 : 5);
   c.save();
   c.translate(e.x, e.y);
-  oval(c, 0, 24, 48, 9, "#0003");
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
       const k = Math.sin(w + i * 2 + s) * 6;
@@ -229,7 +218,6 @@ function drawRip(c, e, time) {
   const jump = e.air > 0 ? Math.sin(e.air / 0.6 * Math.PI) * 60 : 0;
   c.save();
   c.translate(e.x, e.y);
-  oval(c, 0, 30, 30, 7, "#0003");
   c.translate(0, -jump);
   c.scale(flip, 1);
   line(c, "#4fae6a", 13, -14, 8, -34, 16, -46, 4);
@@ -264,12 +252,6 @@ function drawRip(c, e, time) {
   oval(c, 8, -50, 8, 6, "#ff4f8b", -0.5);
   oval(c, 1, -48, 4, 4, "#d12d68");
   c.restore();
-  if (e.state === "flatter") {
-    for (let i = 0; i < 3; i++) {
-      const p = (time * 0.9 + i / 3) % 1;
-      emoji(c, "💗", e.x - 24 + i * 22, e.y - 60 - p * 35, 12 + p * 8);
-    }
-  }
 }
 
 function drawRak(c, k, time) {
@@ -291,8 +273,57 @@ function drawRak(c, k, time) {
 function drawStars(c, e, time) {
   for (let i = 0; i < 3; i++) {
     const a = time * 6 + i * TAU / 3;
-    emoji(c, "⭐", e.x + Math.cos(a) * 30, e.y - 55 + Math.sin(a) * 8, 16);
+    star(c, e.x + Math.cos(a) * 30, e.y - 55 + Math.sin(a) * 8, 10, "#ffe23f");
   }
+}
+
+function heroSticker(c, t, time) {
+  const flip = Math.cos(t.dir) < -0.01;
+  const frame = t.moving ? frameOf(time * 16) : -1;
+  sticker(c, t.x, t.y, skin + " " + frame + " " + flip, a => {
+    const pose = { x: 0, y: 0, dir: flip ? Math.PI : 0, moving: frame >= 0 };
+    HEROES[skin](a, pose, frame >= 0 ? phaseOf(frame) / 16 : 0);
+  });
+}
+
+function foeSticker(c, e, draw, time, sink) {
+  const crab = draw === drawCrab;
+  const flip = !crab && Math.cos(e.dir) < -0.01;
+  const flatter = e.state === "flatter";
+  const moving = e.state === "chase" || flatter;
+  const frame = frameOf(moving ? e.walk : e.state === "stun" ? 0 : time * 5);
+  const jump = e.air > 0 ? Math.sin(e.air / 0.6 * Math.PI) * 60 : 0;
+  const state = flatter ? "flatter" : moving ? "chase" : "stop";
+  sticker(c, e.x, e.y + sink - jump, draw.name + " " + state + " " + frame + " " + flip, a => {
+    const phase = phaseOf(frame);
+    const pose = { x: 0, y: 0, dir: flip ? Math.PI : 0, state, walk: phase, air: 0 };
+    draw(a, pose, crab ? phase / 7 : phase / 14);
+  });
+  if (flatter) {
+    for (let i = 0; i < 3; i++) {
+      const p = (time * 0.9 + i / 3) % 1;
+      heart(c, e.x - 24 + i * 22, e.y - 60 - p * 35, 6 + p * 4, "#ff4f8b");
+    }
+  }
+}
+
+const dust = [];
+let dustTime = 0;
+
+function drawDust(c, t, time) {
+  if (G.turtle.moving && (time - dustTime > 0.07 || time < dustTime)) {
+    dustTime = time;
+    dust.push({ x: G.turtle.x - Math.cos(G.turtle.dir) * 24, y: G.turtle.y - Math.sin(G.turtle.dir) * 24 + 16, born: time });
+    if (dust.length > 8) dust.shift();
+  }
+  for (const d of dust) {
+    const age = (time - d.born) / 0.45;
+    if (age < 0 || age > 1) continue;
+    const p = onTrack(d);
+    c.globalAlpha = 0.6 * (1 - age);
+    oval(c, p.x, p.y - age * 8, 5 + age * 10, 4 + age * 8, "#fff");
+  }
+  c.globalAlpha = 1;
 }
 
 function drawEnemy(c, e, draw, time) {
@@ -304,11 +335,11 @@ function drawEnemy(c, e, draw, time) {
     c.beginPath();
     c.rect(e.x - 90, e.y - 110, 180, 128);
     c.clip();
-    c.translate(0, 14);
-    draw(c, e, time);
+    foeSticker(c, e, draw, time, 14);
     c.restore();
   } else {
-    draw(c, e, time);
+    oval(c, e.x, e.y + 26, draw === drawCrab ? 46 : 30, 8, "#0003");
+    foeSticker(c, e, draw, time, 0);
   }
   if (e.state === "stun" || e.state === "stuck") drawStars(c, e, time);
 }
@@ -502,12 +533,15 @@ function render(c, view, time) {
     if (raw.life < 3 && Math.floor(raw.life * 6) % 2) continue;
     const it = onTrack(raw), bob = Math.sin(time * 4 + raw.x) * 4;
     oval(c, it.x, it.y + 22, 18, 5, "#0002");
-    oval(c, it.x, it.y + bob, 24, 24, "#ffffffdd");
-    emoji(c, BOOSTS[it.kind].icon, it.x, it.y + bob + 2, 28);
+    oval(c, it.x, it.y + bob, 27, 27, INK);
+    oval(c, it.x, it.y + bob, 24, 24, "#fff6d8");
+    drawIcon(c, it.kind, it.x, it.y + bob, 36);
   }
   drawStrikeZones(c, time);
+  drawDust(c, t, time);
   c.globalAlpha = g.fx.invis > 0 ? 0.35 : 1;
-  HEROES[skin](c, t, time);
+  oval(c, t.x, t.y + 24, 30, 7, "#0003");
+  heroSticker(c, t, time);
   c.globalAlpha = 1;
   if (g.fx.shield > 0) {
     oval(c, t.x, t.y, 50, 44, "#7fe3ff55");
@@ -515,18 +549,18 @@ function render(c, view, time) {
     c.lineWidth = 2;
     c.stroke();
   }
-  if (g.fx.magnet > 0) emoji(c, "🧲", t.x, t.y - 46, 20);
-  const foes = [{ e: cr, draw: drawCrab, icon: "🦀", s: g.crab.x }];
-  if (g.rip) foes.unshift({ e: onTrack(g.rip), draw: drawRip, icon: "🦖", s: g.rip.x });
+  if (g.fx.magnet > 0) drawIcon(c, "magnet", t.x, t.y - 48, 24);
+  const foes = [{ e: cr, draw: drawCrab, icon: "crab", s: g.crab.x }];
+  if (g.rip) foes.unshift({ e: onTrack(g.rip), draw: drawRip, icon: "rip", s: g.rip.x });
   for (const f of foes) drawEnemy(c, f.e, f.draw, time);
-  if (g.fx.net > 0) for (const f of foes) if (f.e.state !== "cave") emoji(c, "🕸️", f.e.x, f.e.y + 8, 40);
+  if (g.fx.net > 0) for (const f of foes) if (f.e.state !== "cave") drawIcon(c, "net", f.e.x, f.e.y + 8, 44);
   if (g.rak) drawRak(c, onTrack(g.rak), time);
   for (const raw of g.shots) {
     const p = onTrack(raw);
     c.save();
     c.translate(p.x, p.y);
     c.rotate(p.spin);
-    emoji(c, "🐙", 0, 0, 30);
+    drawIcon(c, "octo", 0, 0, 36);
     c.restore();
   }
   drawRoosters(c, time);
@@ -547,7 +581,7 @@ function render(c, view, time) {
     const x = clamp(e.x, view.x + 44, view.x + view.w - 44);
     const y = clamp(e.y, view.y + view.h * 0.22, view.y + view.h * 0.7);
     oval(c, x, y, 30, 30, "#000a");
-    emoji(c, f.icon, x, y - 4, 26);
+    drawIcon(c, f.icon, x, y - 6, 34);
     c.font = "bold 13px system-ui, sans-serif";
     c.fillStyle = "#fff";
     c.fillText(Math.abs(Math.round((g.turtle.x - f.s) / 10)) + " м", x, y + 19);
