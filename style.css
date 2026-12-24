@@ -89,6 +89,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:#2b4a63;bor
 #---------
 */
 .screen{position:fixed;inset:0;z-index:20;display:flex;background:#001624cc;overflow-y:auto;padding:14px;touch-action:pan-y}
+.screen button{touch-action:pan-y}
 .card{margin:auto;width:100%;max-width:460px;background:#14324a;border-radius:20px;padding:20px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #0008}
 .card button{padding:12px}
 .card .main{background:#2fa84f;font-size:20px;font-weight:700}
@@ -98,13 +99,13 @@ h1{font-size:26px}
 .caughtBox{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .caughtBox h2{font-size:34px;text-transform:uppercase;color:#ff5a4d;text-shadow:0 3px 0 #2a1a22,0 0 18px #000}
 .caughtBox p{font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
-#catchVideo{width:100%;max-height:48vh;object-fit:contain;background:#000;border-radius:18px;border:3px solid #2a1a22;box-shadow:0 10px 40px #000a}
+#catchVideo{width:min(100%,48vh);aspect-ratio:1;object-fit:cover;border-radius:18px;border:3px solid #2a1a22;box-shadow:0 10px 40px #000a}
 .caughtBox button{width:100%;padding:12px;border:3px solid #2a1a22;box-shadow:0 4px 0 #2a1a22;font-weight:700}
 .caughtBox .main{background:#2fa84f;font-size:20px}
 @media (max-height:500px){
 .caughtBox{gap:6px}
 .caughtBox h2{font-size:22px}
-#catchVideo{max-height:40vh}
+#catchVideo{width:min(100%,40vh)}
 .caughtBox button{padding:7px}
 }
 #lose,#win{z-index:25}
