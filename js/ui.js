@@ -177,6 +177,7 @@ function start() {
   document.activeElement.blur();
   newGame(level, mapId);
   resetInput();
+  Sound.rewind();
   show("run");
 }
 
@@ -270,8 +271,8 @@ function soundFrame() {
     new Set(G.sounds).forEach(name => Sound.play(name));
     G.sounds.length = 0;
   }
-  const calm = mode === "menu" || mode === "edit";
-  Sound.music(mode === "run" ? "game" : calm ? "menu" : null, mode === "run" && threat() < 180);
+  const audible = mode === "run" || mode === "menu" || mode === "edit";
+  Sound.music(audible ? MAP_MUSIC[mapId] : null, mode === "run" && threat() < 180);
 }
 /*
 #---------
