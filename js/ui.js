@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const canvas = $("#game"), ctx = canvas.getContext("2d");
 const confettiCanvas = $("#confetti"), confettiCtx = confettiCanvas.getContext("2d");
 const video = $("#catchVideo");
-let level = "easy", mode = "menu", last = 0, clockTime = 0, confetti = [], size = { w: 0, h: 0, dpr: 1 };
+let level = "easy", mapId = "beach", mode = "menu", last = 0, clockTime = 0, confetti = [], size = { w: 0, h: 0, dpr: 1 };
 
 function resize() {
   size = { w: innerWidth, h: innerHeight, dpr: Math.min(devicePixelRatio || 1, 2) };
@@ -19,17 +19,18 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-function getRecord(l) {
+function getRecord(m, l) {
   try {
-    return parseFloat(localStorage.getItem("turtle-record-" + l)) || 0;
+    const old = m === "beach" ? localStorage.getItem("turtle-record-" + l) : null;
+    return parseFloat(localStorage.getItem("turtle-record-" + m + "-" + l) || old) || 0;
   } catch {
     return 0;
   }
 }
 
-function setRecord(l, v) {
+function setRecord(m, l, v) {
   try {
-    localStorage.setItem("turtle-record-" + l, v);
+    localStorage.setItem("turtle-record-" + m + "-" + l, v);
   } catch {}
 }
 
@@ -46,7 +47,57 @@ function applySettings() {
 }
 
 function showChoice() {
-  $("#choice").textContent = SKINS[skin] + " · " + LEVELS[level].name;
+  $("#choice").textContent = SKINS[skin] + " · " + MAPS[mapId].name + " · " + LEVELS[level].name;
+}
+
+function showRecords() {
+  document.querySelectorAll("#levels button").forEach(b => {
+    const r = getRecord(mapId, b.dataset.level);
+    b.querySelector("small").textContent = r ? "Рекорд " + fmt(r) : "Нет рекорда";
+  });
+}
+
+function showRating() {
+  $("#rating").replaceChildren(...Object.entries(MAPS).map(([id, m]) => {
+    const card = document.createElement("article"), info = document.createElement("div"), list = document.createElement("dl");
+    for (const [l, L] of Object.entries(LEVELS)) {
+      const r = getRecord(id, l);
+      list.append(
+        Object.assign(document.createElement("dt"), { textContent: L.name }),
+        Object.assign(document.createElement("dd"), { textContent: r ? fmt(r) : "—" })
+      );
+    }
+    info.append(Object.assign(document.createElement("h3"), { textContent: m.name }), list);
+    card.append(mapPreview(id, 320, 220), info);
+    return card;
+  }));
+}
+
+function chooseMap(id) {
+  mapId = MAPS[id] ? id : "beach";
+  try {
+    localStorage.setItem("turtle-map", mapId);
+  } catch {}
+  document.querySelectorAll("#maps button").forEach(b => b.classList.toggle("sel", b.dataset.map === mapId));
+  newGame(level, mapId);
+  showRecords();
+  showChoice();
+}
+
+function buildMaps() {
+  for (const [id, m] of Object.entries(MAPS)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.map = id;
+    button.append(mapPreview(id, 320, 220), m.name);
+    button.onclick = () => chooseMap(id);
+    $("#maps").append(button);
+  }
+  let saved = "beach";
+  try {
+    saved = localStorage.getItem("turtle-map") || saved;
+  } catch {}
+  chooseMap(saved);
 }
 
 document.querySelectorAll(".toggle").forEach(b => b.onclick = () => {
@@ -101,10 +152,8 @@ function show(name) {
   if (name !== "run") $("#danger").classList.add("hidden");
   if (name !== "win") confetti = [];
   if (name === "menu") {
-    document.querySelectorAll("#levels button").forEach(b => {
-      const r = getRecord(b.dataset.level);
-      b.querySelector("small").textContent = r ? "Рекорд " + fmt(r) : "Нет рекорда";
-    });
+    showRecords();
+    showRating();
   }
 }
 /*
@@ -120,7 +169,7 @@ function start() {
     if (unlock) unlock.catch(() => {});
   }
   document.activeElement.blur();
-  newGame(level);
+  newGame(level, mapId);
   resetInput();
   show("run");
 }
@@ -145,8 +194,8 @@ function showLose() {
 }
 
 function won() {
-  const old = getRecord(level), best = !old || G.time < old;
-  if (best) setRecord(level, G.time.toFixed(2));
+  const old = getRecord(mapId, level), best = !old || G.time < old;
+  if (best) setRecord(mapId, level, G.time.toFixed(2));
   $("#winText").textContent = "Время: " + fmt(G.time) + ". " + (best ? "Новый рекорд!" : "Рекорд: " + fmt(old) + ".");
   show("win");
   confetti = Array.from({ length: 180 }, () => ({
@@ -314,11 +363,12 @@ function draw() {
   const { w, h, dpr } = size;
   const s = Math.min(w / 760, h / 700);
   const vw = w / s, vh = h / s;
-  const g = G;
-  const camX = clamp(g.turtle.x - vw * 0.48, 0, Math.max(0, WORLD.length - vw));
-  const camY = (WORLD.height - vh) / 2;
+  const t = G.turtle, p = G.track.map(t.x, TRACK.middle + (t.y - TRACK.middle) * 0.25);
+  const look = Math.min(vw, vh) * 0.1;
+  const camX = p.x + Math.cos(p.a) * look - vw / 2;
+  const camY = p.y + Math.sin(p.a) * look - vh / 2;
   ctx.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, -camY * s * dpr);
-  render(ctx, { x: camX, w: vw, top: camY, bottom: camY + vh }, clockTime);
+  render(ctx, { x: camX, y: camY, w: vw, h: vh }, clockTime);
   if (stick) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     oval(ctx, stick.ox, stick.oy, 56, 56, "#0004");
@@ -357,6 +407,6 @@ function frame(now) {
 
 applySettings();
 buildSkins();
-newGame(level);
+buildMaps();
 show("menu");
 requestAnimationFrame(frame);

@@ -9,10 +9,10 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 let G = null;
 
-function newGame(level) {
+function newGame(level, mapId = "beach") {
   const L = LEVELS[level];
   G = {
-    level, L, time: 0, over: null, msgs: [],
+    level, L, mapId, track: buildTrack(mapId), time: 0, over: null, msgs: [],
     turtle: { x: WORLD.start, y: 300, dir: 0, moving: false },
     crab: { x: 40, y: 300, dir: 0, state: "wait", t: L.head, lunge: L.lunge, dash: 0, walk: 0 },
     rip: L.rip ? { x: -80, y: 440, dir: 0, state: "wait", t: L.head + 2, think: L.rip.every, leap: L.rip.leap, air: 0, run: 0, walk: 0 } : null,
@@ -304,7 +304,7 @@ function updateRooster(dt) {
     s.t -= dt;
     if (s.t <= 0 && !s.hit) {
       s.hit = true;
-      if (dist(s, t) < ROOSTER.radius) {
+      if (dist(G.track.map(s.x, s.y), G.track.map(t.x, t.y)) < ROOSTER.radius) {
         if (G.fx.shield > 0) say("Щит спас!", t.x, t.y - 40);
         else {
           G.over = "lose";
@@ -326,10 +326,17 @@ function update(dt, input) {
   const len = Math.hypot(input.x, input.y);
   t.moving = len > 0.15;
   if (t.moving) {
+    const a = G.track.angle(t.x);
+    let ax = input.x * Math.cos(a) + input.y * Math.sin(a);
+    let ay = input.y * Math.cos(a) - input.x * Math.sin(a);
+    if (ax > 0 && Math.abs(Math.atan2(ay, ax)) < 0.4) {
+      ax = len;
+      ay = 0;
+    }
     const speed = TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * Math.min(1, len);
-    t.x = clamp(t.x + input.x / len * speed * dt, 60, WORLD.length - 60);
-    t.y = clamp(t.y + input.y / len * speed * dt, WORLD.top, WORLD.bottom);
-    t.dir = Math.atan2(input.y, input.x);
+    t.x = clamp(t.x + ax / len * speed * dt, 60, WORLD.length - 60);
+    t.y = clamp(t.y + ay / len * speed * dt, WORLD.top, WORLD.bottom);
+    t.dir = Math.atan2(ay, ax);
   }
   G.history.push({ time: G.time, x: t.x, y: t.y });
   while (G.history.length && G.history[0].time < G.time - 1) G.history.shift();
@@ -399,7 +406,7 @@ function update(dt, input) {
       }
     } else if (G.fx.invis <= 0 && d < 46) {
       G.over = "lose";
-      G.killer = e === G.crab ? "краб" : "Риплилоид";
+      G.killer = e === G.crab ? "краб" : "рептилоид";
     }
   }
 }

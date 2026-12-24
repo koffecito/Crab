@@ -47,7 +47,7 @@ function eyes(c, x, y, gap, angry) {
 #---------
 */
 function drawTurtle(c, t, time) {
-  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const flip = Math.cos(t.dir) < -0.01 ? -1 : 1;
   const step = t.moving ? Math.sin(time * 16) * 6 : 0;
   c.save();
   c.translate(t.x, t.y);
@@ -67,7 +67,7 @@ function drawTurtle(c, t, time) {
 }
 
 function drawChicken(c, t, time) {
-  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const flip = Math.cos(t.dir) < -0.01 ? -1 : 1;
   const step = t.moving ? Math.sin(time * 18) * 7 : 0;
   c.save();
   c.translate(t.x, t.y);
@@ -87,7 +87,7 @@ function drawChicken(c, t, time) {
 }
 
 function drawBeaver(c, t, time) {
-  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const flip = Math.cos(t.dir) < -0.01 ? -1 : 1;
   const step = t.moving ? Math.sin(time * 15) * 6 : 0;
   c.save();
   c.translate(t.x, t.y);
@@ -112,7 +112,7 @@ function drawBeaver(c, t, time) {
 }
 
 function drawWorm(c, t, time) {
-  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const flip = Math.cos(t.dir) < -0.01 ? -1 : 1;
   const k = t.moving ? time * 14 : time * 3;
   c.save();
   c.translate(t.x, t.y);
@@ -126,7 +126,7 @@ function drawWorm(c, t, time) {
 }
 
 function drawNut(c, t, time) {
-  const flip = Math.cos(t.dir) < 0 ? -1 : 1;
+  const flip = Math.cos(t.dir) < -0.01 ? -1 : 1;
   const step = t.moving ? Math.sin(time * 17) * 8 : 0;
   c.save();
   c.translate(t.x, t.y);
@@ -164,10 +164,15 @@ function drawRooster(c, x, y, time) {
   c.restore();
 }
 
+function onTrack(e) {
+  const p = G.track.map(e.x, e.y);
+  return { ...e, x: p.x, y: p.y, dir: (e.dir || 0) + p.a };
+}
+
 function drawStrikeZones(c, time) {
-  for (const s of G.strikes) {
-    if (s.hit) continue;
-    const p = 1 - s.t / ROOSTER.warn;
+  for (const raw of G.strikes) {
+    if (raw.hit) continue;
+    const s = onTrack(raw), p = 1 - s.t / ROOSTER.warn;
     oval(c, s.x, s.y, ROOSTER.radius, ROOSTER.radius, Math.floor(time * 10) % 2 ? "#ff000055" : "#ff000033");
     oval(c, s.x, s.y, ROOSTER.radius * p, ROOSTER.radius * p, "#b0000055");
     c.strokeStyle = "#e00";
@@ -179,7 +184,8 @@ function drawStrikeZones(c, time) {
 }
 
 function drawRoosters(c, time) {
-  for (const s of G.strikes) {
+  for (const raw of G.strikes) {
+    const s = onTrack(raw);
     if (s.hit) drawRooster(c, s.x, s.y - 10, 0);
     else if (s.t < 0.5) drawRooster(c, s.x, s.y - 10 - s.t / 0.5 * 600, time);
   }
@@ -218,7 +224,7 @@ function drawCrab(c, e, time) {
 }
 
 function drawRip(c, e, time) {
-  const flip = Math.cos(e.dir) < 0 ? -1 : 1;
+  const flip = Math.cos(e.dir) < -0.01 ? -1 : 1;
   const step = e.state === "chase" || e.state === "flatter" ? Math.sin(e.walk) * 7 : 0;
   const jump = e.air > 0 ? Math.sin(e.air / 0.6 * Math.PI) * 60 : 0;
   c.save();
@@ -311,59 +317,108 @@ function drawEnemy(c, e, draw, time) {
 # SCENERY
 #---------
 */
-function drawBackground(c, view, time) {
-  const { x, w, top, bottom } = view;
-  c.fillStyle = "#f2d492";
-  c.fillRect(x, top, w, bottom - top);
-  const sea = c.createLinearGradient(0, top, 0, 20);
-  sea.addColorStop(0, "#0b5c8a");
-  sea.addColorStop(1, "#3cc4d6");
-  c.fillStyle = sea;
-  c.beginPath();
-  c.moveTo(x, top);
-  c.lineTo(x + w, top);
-  for (let px = x + w; px >= x - 30; px -= 30) c.lineTo(px, 14 + Math.sin(px * 0.02 + time * 2) * 8);
-  c.fill();
-  c.strokeStyle = "#fff9";
-  c.lineWidth = 4;
-  c.beginPath();
-  for (let px = x - 30; px <= x + w + 30; px += 30) c.lineTo(px, 20 + Math.sin(px * 0.02 + time * 2) * 8);
-  c.stroke();
-  for (let i = Math.floor(x / 70); i * 70 < x + w; i++) {
-    const h = Math.abs(Math.sin(i * 91.7));
-    oval(c, i * 70 + h * 50, 70 + h * 470, 3 + h * 3, 2, "#d9b56c");
-  }
-  c.fillStyle = "#5c9e3f";
-  c.fillRect(x, 590, w, Math.max(0, bottom - 590));
-  for (let i = Math.floor(x / 260) - 1; i * 260 < x + w + 100; i++) {
-    const h = Math.abs(Math.sin(i * 12.9));
-    const px = i * 260 + h * 120;
-    oval(c, px + 120, 598, 24 + h * 14, 14, "#8b8f93");
-    oval(c, px + 115, 593, 14, 7, "#a9adb0");
-    line(c, "#8a5a2b", 13, px, 640, px + 8, 605, px + 22, 575);
+const DECOR = {
+  palm(c, d, time) {
+    oval(c, d.x + 40, d.y + 30, 20 + d.h * 12, 12, "#9aa0a6");
+    line(c, "#8a5a2b", 13, d.x, d.y + 40, d.x + 6, d.y + 5, d.x + 18, d.y - 22);
     for (let j = 0; j < 5; j++) {
-      const a = j * TAU / 5 + Math.sin(time + i) * 0.08;
-      oval(c, px + 22 + Math.cos(a) * 26, 575 + Math.sin(a) * 14, 30, 8, j % 2 ? "#2e7d32" : "#3f9a43", a * 0.55);
+      const a = j * TAU / 5 + Math.sin(time + d.i) * 0.08;
+      oval(c, d.x + 18 + Math.cos(a) * 26, d.y - 22 + Math.sin(a) * 14, 30, 8, j % 2 ? "#2e7d32" : "#46a84a", a * 0.55);
+    }
+  },
+  tree(c, d, time) {
+    const sway = Math.sin(time + d.i) * 2;
+    line(c, "#5d3a1f", 14, d.x, d.y + 34, d.x, d.y);
+    oval(c, d.x - 22 + sway, d.y - 4, 30, 26, "#2f8a3e");
+    oval(c, d.x + 24 + sway, d.y - 8, 30, 27, "#3fa04c");
+    oval(c, d.x + sway, d.y - 30, 34, 30, "#54b85c");
+    if (d.i % 3 === 0) oval(c, d.x + 14, d.y - 20, 6, 6, "#ff5d8f");
+  },
+  pine(c, d) {
+    line(c, "#6b4a2b", 10, d.x, d.y + 36, d.x, d.y + 16);
+    for (let j = 0; j < 3; j++) {
+      const y = d.y + 20 - j * 24, w = 36 - j * 8;
+      c.fillStyle = "#1f6b52";
+      c.beginPath();
+      c.moveTo(d.x - w, y);
+      c.lineTo(d.x, y - 38);
+      c.lineTo(d.x + w, y);
+      c.fill();
+      line(c, "#fff", 4, d.x - w * 0.4, y - 23, d.x, y - 36, d.x + w * 0.4, y - 23);
+    }
+  },
+  rock(c, d, time) {
+    oval(c, d.x, d.y + 14, 40 + d.h * 14, 28, "#2b1d1c");
+    oval(c, d.x - 8, d.y, 26, 22, "#4a3533");
+    oval(c, d.x + 14, d.y + 4, 18, 16, "#3b2a28");
+    if (d.i % 2) oval(c, d.x + 4, d.y - 26 - (time * 20 + d.h * 40) % 30, 5, 5, "#ffd23f");
+  }
+};
+
+function drawBackground(c, view, time) {
+  const { x, y, w, h } = view, track = G.track, theme = track.theme;
+  const near = (p, m) => p.x > x - m && p.x < x + w + m && p.y > y - m && p.y < y + h + m;
+  c.fillStyle = theme.outer;
+  c.fillRect(x, y, w, h);
+  for (let gx = Math.floor(x / 130) - 1; gx * 130 < x + w; gx++) {
+    for (let gy = Math.floor(y / 90) - 1; gy * 90 < y + h; gy++) {
+      const px = gx * 130 + (gy % 2) * 65 + Math.sin(time * 1.5 + gy) * 12, py = gy * 90;
+      line(c, theme.ripple, 3, px, py, px + 16, py - 6, px + 32, py);
     }
   }
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  c.strokeStyle = theme.edge;
+  c.lineWidth = TRACK.width + 34;
+  c.stroke(track.line);
+  c.strokeStyle = theme.ground;
+  c.lineWidth = TRACK.width;
+  c.stroke(track.line);
+  for (const p of track.specks) if (near(p, 10)) oval(c, p.x, p.y, 3 + p.h * 3, 2, theme.speck);
+  c.setLineDash([28, 60]);
+  c.strokeStyle = theme.speck;
+  c.lineWidth = 6;
+  c.stroke(track.line);
+  c.setLineDash([]);
+  for (const d of track.decor) if (near(d, 90)) DECOR[theme.decor](c, d, time);
 }
 
-function drawBase(c, x, img, name) {
-  c.fillStyle = "#0000001f";
-  c.fillRect(x - 150, 40, 300, 540);
-  line(c, "#7a4a21", 10, x - 80, 250, x - 80, 70);
-  line(c, "#7a4a21", 10, x + 80, 250, x + 80, 70);
+function drawBase(c, s, img, name) {
+  const p = G.track.map(s, 150), x = p.x, y = p.y - 150;
+  line(c, "#7a4a21", 10, x - 80, y + 250, x - 80, y + 70);
+  line(c, "#7a4a21", 10, x + 80, y + 250, x + 80, y + 70);
   c.fillStyle = "#fff";
-  c.fillRect(x - 96, 26, 192, 192);
-  if (img.complete && img.naturalWidth) c.drawImage(img, x - 90, 32, 180, 180);
+  c.fillRect(x - 96, y + 26, 192, 192);
+  if (img.complete && img.naturalWidth) c.drawImage(img, x - 90, y + 32, 180, 180);
   c.font = "bold 30px system-ui, sans-serif";
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineWidth = 6;
   c.strokeStyle = "#000";
-  c.strokeText("База " + name, x, 248);
+  c.strokeText("База " + name, x, y + 248);
   c.fillStyle = "#fff";
-  c.fillText("База " + name, x, 248);
+  c.fillText("База " + name, x, y + 248);
+}
+
+function mapPreview(id, width, height) {
+  const track = buildTrack(id), theme = track.theme;
+  const cv = Object.assign(document.createElement("canvas"), { width, height });
+  const c = cv.getContext("2d");
+  const points = [];
+  for (let s = WORLD.start; s <= WORLD.finish; s += 100) points.push(track.map(s, TRACK.middle));
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const spanX = Math.max(...xs) - left, spanY = Math.max(...ys) - top;
+  const k = Math.min((width - 40) / spanX, (height - 40) / (spanY || 1));
+  const at = p => [(width - spanX * k) / 2 + (p.x - left) * k, (height - spanY * k) / 2 + (p.y - top) * k];
+  c.fillStyle = theme.outer;
+  c.fillRect(0, 0, width, height);
+  const route = points.flatMap(at);
+  line(c, theme.edge, 22, ...route);
+  line(c, theme.ground, 16, ...route);
+  oval(c, ...at(points[0]), 9, 9, "#2fbf60");
+  oval(c, ...at(points[points.length - 1]), 9, 9, "#e8453c");
+  return cv;
 }
 
 function drawCave(c, v, busy, left) {
@@ -385,23 +440,24 @@ function drawCave(c, v, busy, left) {
 #---------
 */
 function render(c, view, time) {
-  const g = G, t = g.turtle, cr = g.crab;
+  const g = G, t = onTrack(g.turtle), cr = onTrack(g.crab);
   drawBackground(c, view, time);
-  drawBase(c, 150, logos.tx, "TX");
-  drawBase(c, WORLD.finish + 100, logos.mrc, "MRC");
-  for (const v of g.caves) {
-    const busy = cr.state === "cave" && cr.x === v.x;
-    drawCave(c, v, busy, cr.t);
+  drawBase(c, 100, logos.tx, "TX");
+  drawBase(c, WORLD.finish + 120, logos.mrc, "MRC");
+  for (const raw of g.caves) {
+    const busy = g.crab.state === "cave" && g.crab.x === raw.x;
+    drawCave(c, onTrack(raw), busy, g.crab.t);
   }
-  for (const h of g.holes) {
-    oval(c, h.x, h.y + 10, 30, 15, "#b98f4e");
-    oval(c, h.x, h.y + 11, 22, 10, "#4a3015");
+  for (const raw of g.holes) {
+    const h = onTrack(raw);
+    oval(c, h.x, h.y + 10, 30, 15, "#0003");
+    oval(c, h.x, h.y + 11, 22, 10, "#3a2510");
   }
-  for (const it of g.items) {
-    if (it.life < 3 && Math.floor(it.life * 6) % 2) continue;
-    const bob = Math.sin(time * 4 + it.x) * 4;
+  for (const raw of g.items) {
+    if (raw.life < 3 && Math.floor(raw.life * 6) % 2) continue;
+    const it = onTrack(raw), bob = Math.sin(time * 4 + raw.x) * 4;
     oval(c, it.x, it.y + 22, 18, 5, "#0002");
-    oval(c, it.x, it.y + bob, 24, 24, "#ffffffcc");
+    oval(c, it.x, it.y + bob, 24, 24, "#ffffffdd");
     emoji(c, BOOSTS[it.kind].icon, it.x, it.y + bob + 2, 28);
   }
   drawStrikeZones(c, time);
@@ -415,35 +471,40 @@ function render(c, view, time) {
     c.stroke();
   }
   if (g.fx.magnet > 0) emoji(c, "🧲", t.x, t.y - 46, 20);
-  if (g.rip) drawEnemy(c, g.rip, drawRip, time);
-  drawEnemy(c, cr, drawCrab, time);
-  if (g.fx.net > 0) for (const e of enemies()) if (e.state !== "cave") emoji(c, "🕸️", e.x, e.y + 8, 40);
-  if (g.rak) drawRak(c, g.rak, time);
-  for (const s of g.shots) {
+  const foes = [{ e: cr, draw: drawCrab, icon: "🦀", s: g.crab.x }];
+  if (g.rip) foes.unshift({ e: onTrack(g.rip), draw: drawRip, icon: "🦖", s: g.rip.x });
+  for (const f of foes) drawEnemy(c, f.e, f.draw, time);
+  if (g.fx.net > 0) for (const f of foes) if (f.e.state !== "cave") emoji(c, "🕸️", f.e.x, f.e.y + 8, 40);
+  if (g.rak) drawRak(c, onTrack(g.rak), time);
+  for (const raw of g.shots) {
+    const p = onTrack(raw);
     c.save();
-    c.translate(s.x, s.y);
-    c.rotate(s.spin);
+    c.translate(p.x, p.y);
+    c.rotate(p.spin);
     emoji(c, "🐙", 0, 0, 30);
     c.restore();
   }
   drawRoosters(c, time);
   c.font = "bold 20px system-ui, sans-serif";
   c.textAlign = "center";
-  for (const m of g.msgs) {
-    const y = m.y - (1.3 - m.t) * 30;
+  for (const raw of g.msgs) {
+    const m = onTrack(raw), y = m.y - (1.3 - m.t) * 30;
     c.lineWidth = 4;
     c.strokeStyle = "#000a";
     c.strokeText(m.text, m.x, y);
     c.fillStyle = "#fff";
     c.fillText(m.text, m.x, y);
   }
-  for (const e of enemies()) {
-    if (e.state === "cave" || e.x > view.x - 20) continue;
-    const x = view.x + 44, y = clamp(e.y, 80, 520);
+  for (const f of foes) {
+    const { e } = f;
+    const inside = e.x > view.x - 20 && e.x < view.x + view.w + 20 && e.y > view.y - 20 && e.y < view.y + view.h + 20;
+    if (e.state === "cave" || inside) continue;
+    const x = clamp(e.x, view.x + 44, view.x + view.w - 44);
+    const y = clamp(e.y, view.y + view.h * 0.22, view.y + view.h * 0.7);
     oval(c, x, y, 30, 30, "#000a");
-    emoji(c, e === cr ? "🦀" : "🦖", x, y - 4, 26);
+    emoji(c, f.icon, x, y - 4, 26);
     c.font = "bold 13px system-ui, sans-serif";
     c.fillStyle = "#fff";
-    c.fillText("◀ " + Math.round((t.x - e.x) / 10) + " м", x, y + 19);
+    c.fillText(Math.abs(Math.round((g.turtle.x - f.s) / 10)) + " м", x, y + 19);
   }
 }
