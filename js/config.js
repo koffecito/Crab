@@ -10,7 +10,7 @@ const TURTLE_SPEED = 180;
 # SKINS AND ROOSTER
 #---------
 */
-const SKINS = { turtle: "Черепашка", chicken: "Курица", beaver: "Бобёр", worm: "Червяк", nut: "Орех" };
+const SKINS = { turtle: "Черепашка", chicken: "Курица", beaver: "Бобёр", worm: "Червяк", nut: "Орех", seed: "Семечка" };
 const ROOSTER = { first: 4, every: 4.5, warn: 1.4, radius: 75, rest: 0.6 };
 /*
 #---------
@@ -43,7 +43,7 @@ const BOOSTS = {
   shovel: { name: "Ямки +5", instant: true, weight: 3 },
   turbo: { name: "Турбо-панцирь", time: 5, weight: 3 },
   shield: { name: "Щит-пузырь", time: 4, weight: 2 },
-  rak: { name: "Рак-подмога", weight: 1 },
+  rak: { name: "Рак-подмога", instant: true, weight: 1 },
   net: { name: "Липкая водоросль", time: 4, weight: 2 },
   invis: { name: "Невидимость", time: 3, weight: 2 },
   magnet: { name: "Магнит", time: 8, weight: 1 }

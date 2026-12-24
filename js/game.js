@@ -16,7 +16,7 @@ function newGame(level, mapId = "beach") {
     turtle: { x: WORLD.start, y: 300, dir: 0, moving: false },
     crab: { x: 40, y: 300, dir: 0, state: "wait", t: L.head, lunge: L.lunge, dash: 0, walk: 0 },
     rip: L.rip ? { x: -80, y: 440, dir: 0, state: "wait", t: L.head + 2, think: L.rip.every, leap: L.rip.leap, air: 0, run: 0, walk: 0 } : null,
-    rak: null, rakCd: 0, holes: [], shots: [], items: [], spawnT: 0.6,
+    rak: null, rakCd: 0, rakFree: 0, holes: [], shots: [], items: [], spawnT: 0.6,
     ammo: { holes: L.holes, octo: L.octo },
     slots: [null, null, null], sel: 0,
     fx: { turbo: 0, shield: 0, net: 0, invis: 0, magnet: 0 },
@@ -62,11 +62,12 @@ function throwOcto() {
   G.shots.push({ x: t.x, y: t.y, target: targets[0], spin: 0 });
 }
 
-function callRak(free) {
+function callRak() {
   const c = G.crab;
   if (G.over || G.rak || c.state === "cave" || c.state === "dragged" || c.state === "wait") return false;
-  if (!free && G.rakCd > 0) return false;
-  if (!free) G.rakCd = G.L.rakCd;
+  if (!G.rakFree && G.rakCd > 0) return false;
+  if (G.rakFree) G.rakFree--;
+  else G.rakCd = G.L.rakCd;
   const behind = G.caves.filter(v => v.x <= c.x + 150);
   const cave = behind.length ? behind[behind.length - 1] : G.caves[0];
   G.rak = { x: c.x + 120, y: WORLD.bottom + 90, cave, phase: "go" };
@@ -78,11 +79,7 @@ function useBoost() {
   if (G.over) return;
   const kind = G.slots[G.sel];
   if (!kind) return;
-  if (kind === "rak") {
-    if (!callRak(true)) return;
-  } else {
-    G.fx[kind] = BOOSTS[kind].time;
-  }
+  G.fx[kind] = BOOSTS[kind].time;
   G.slots[G.sel] = null;
   const next = G.slots.findIndex(s => s);
   if (next >= 0) G.sel = next;
@@ -96,6 +93,9 @@ function pickUp(item) {
   const b = BOOSTS[item.kind];
   if (item.kind === "octo") G.ammo.octo += 3;
   else if (item.kind === "shovel") G.ammo.holes += 5;
+  else if (item.kind === "rak") {
+    G.rakFree++;
+  }
   else {
     const free = G.slots.indexOf(null);
     if (free < 0) return false;

@@ -3,9 +3,6 @@
 # HELPERS
 #---------
 */
-const logos = { tx: new Image(), mrc: new Image() };
-logos.tx.src = "assets/tx.jpg";
-logos.mrc.src = "assets/mrc.jpg";
 const TAU = Math.PI * 2;
 
 function oval(c, x, y, rx, ry, fill, rot = 0) {
@@ -130,7 +127,32 @@ function drawNut(c, t, time) {
   c.restore();
 }
 
-const HEROES = { turtle: drawTurtle, chicken: drawChicken, beaver: drawBeaver, worm: drawWorm, nut: drawNut };
+function drawSeed(c, t, time) {
+  const flip = Math.cos(t.dir) < -0.01 ? -1 : 1;
+  const step = t.moving ? Math.sin(time * 17) * 8 : 0;
+  c.save();
+  c.translate(t.x, t.y);
+  c.scale(flip, 1);
+  line(c, "#d9a066", 5, -7, 12, -9 + step, 28, -1 + step, 28);
+  line(c, "#d9a066", 5, 7, 12, 9 - step, 28, 17 - step, 28);
+  line(c, "#d9a066", 4, -17, 0, -28, 8 + step);
+  line(c, "#d9a066", 4, 17, 0, 28, 8 - step);
+  c.fillStyle = "#35303a";
+  c.beginPath();
+  c.moveTo(0, -42);
+  c.bezierCurveTo(16, -30, 25, -8, 21, 4);
+  c.bezierCurveTo(17, 20, -17, 20, -21, 4);
+  c.bezierCurveTo(-25, -8, -16, -30, 0, -42);
+  c.fill();
+  line(c, "#e8e2d5", 3, -5, -32, -13, -12, -13, 8);
+  line(c, "#e8e2d5", 3, 4, -34, 2, -26);
+  line(c, "#e8e2d5", 3, 11, -25, 17, -10, 17, 3);
+  eyes(c, 3, -10, 8, false);
+  line(c, "#fff", 2.5, -2, 4, 4, 8, 10, 4);
+  c.restore();
+}
+
+const HEROES = { turtle: drawTurtle, chicken: drawChicken, beaver: drawBeaver, worm: drawWorm, nut: drawNut, seed: drawSeed };
 let skin = "turtle";
 
 function drawRooster(c, x, y, time) {
@@ -459,21 +481,68 @@ function drawBackground(c, view) {
   c.setTransform(m.a, m.b, m.c, m.d, Math.round(m.e), Math.round(m.f));
 }
 
-function drawBase(c, s, img, name) {
-  const p = G.track.map(s, 150), x = p.x, y = p.y - 150;
-  line(c, "#7a4a21", 10, x - 80, y + 250, x - 80, y + 70);
-  line(c, "#7a4a21", 10, x + 80, y + 250, x + 80, y + 70);
-  c.fillStyle = "#fff";
-  c.fillRect(x - 96, y + 26, 192, 192);
-  if (img.complete && img.naturalWidth) c.drawImage(img, x - 90, y + 32, 180, 180);
-  c.font = "bold 30px system-ui, sans-serif";
+function drawFlag(c, x, y, icon, color, time) {
+  const wave = Math.sin(time * 4) * 5;
+  line(c, INK, 10, x, y, x, y - 150);
+  line(c, "#c9935a", 5, x, y, x, y - 150);
+  c.fillStyle = color;
+  c.strokeStyle = INK;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(x, y - 150);
+  c.quadraticCurveTo(x + 45, y - 160 + wave, x + 92, y - 146);
+  c.lineTo(x + 92, y - 84);
+  c.quadraticCurveTo(x + 45, y - 96 + wave, x, y - 82);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  drawIcon(c, icon, x + 47, y - 118 + wave / 2, 58);
+  oval(c, x, y - 154, 8, 8, "#ffd34d");
+}
+
+function drawHouse(c, x, y, lair) {
+  const wall = lair ? "#8d4a3f" : "#ffe3ad", roof = lair ? "#4a1f26" : "#3f9a57";
+  oval(c, x, y + 4, 100, 16, "#0003");
+  c.strokeStyle = INK;
+  c.lineWidth = 4;
+  c.lineJoin = "round";
+  const box = (fill, ...p) => {
+    shape(c, fill, ...p);
+    c.stroke();
+  };
+  box(wall, x - 75, y, x - 75, y - 85, x + 75, y - 85, x + 75, y);
+  box(roof, x - 95, y - 80, x, y - 155, x + 95, y - 80);
+  box(lair ? "#1b0d0d" : "#8a5528", x - 22, y, x - 22, y - 48, x, y - 62, x + 22, y - 48, x + 22, y);
+  for (const side of [-1, 1]) {
+    const wx = x + side * 48;
+    box(lair ? "#ff5a36" : "#8fe0ff", wx - 15, y - 62, wx + 15, y - 62, wx + 15, y - 36, wx - 15, y - 36);
+    line(c, INK, 3, wx, y - 62, wx, y - 36);
+  }
+  if (lair) {
+    for (const side of [-1, 1]) {
+      line(c, "#e4482f", 9, x + side * 20, y - 140, x + side * 40, y - 172);
+      oval(c, x + side * 42, y - 178, 13, 11, "#e4482f", side * 0.5);
+      shape(c, roof, x + side * 40, y - 192, x + side * 45, y - 176, x + side * 51, y - 190);
+    }
+  } else {
+    oval(c, x, y - 108, 15, 15, "#fff6d8");
+    heart(c, x, y - 108, 9, "#ff4f8b");
+  }
+}
+
+function drawBase(c, s, lair, time) {
+  const p = G.track.map(s, 165), x = p.x, y = p.y;
+  drawHouse(c, x, y, lair);
+  drawFlag(c, x + (s < WORLD.finish ? 108 : -200), y + 10, lair ? "crab" : "hero", lair ? "#c8323c" : "#7fd36a", time);
+  c.font = "bold 28px system-ui, sans-serif";
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineWidth = 6;
   c.strokeStyle = "#000";
-  c.strokeText("База " + name, x, y + 248);
+  const name = lair ? "Логово Краба" : "Домик";
+  c.strokeText(name, x, y + 40);
   c.fillStyle = "#fff";
-  c.fillText("База " + name, x, y + 248);
+  c.fillText(name, x, y + 40);
 }
 
 function mapPreview(id, width, height) {
@@ -518,8 +587,8 @@ function drawCave(c, v, busy, left) {
 function render(c, view, time) {
   const g = G, t = onTrack(g.turtle), cr = onTrack(g.crab);
   drawBackground(c, view);
-  drawBase(c, 100, logos.tx, "TX");
-  drawBase(c, WORLD.finish + 120, logos.mrc, "MRC");
+  drawBase(c, 130, true, time);
+  drawBase(c, WORLD.finish + 140, false, time);
   for (const raw of g.caves) {
     const busy = g.crab.state === "cave" && g.crab.x === raw.x;
     drawCave(c, onTrack(raw), busy, g.crab.t);

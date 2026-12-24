@@ -16,7 +16,10 @@ function resize() {
     c.height = size.h * size.dpr;
   }
 }
-addEventListener("resize", resize);
+addEventListener("resize", () => {
+  resize();
+  if (mode === "run" || mode === "edit" || mode === "pause") placeControls();
+});
 resize();
 
 function getRecord(m, l) {
@@ -36,7 +39,7 @@ function setRecord(m, l, v) {
 
 const fmt = s => s.toFixed(1) + " с";
 
-const settings = { noAnim: false, noKeys: false, stickLeft: false, bigKeys: false };
+const settings = { noAnim: false, noKeys: false, stickLeft: false, fixedStick: false, size: 1, alpha: 0.85, layout: {} };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem("turtle-settings")));
 } catch {}
@@ -44,7 +47,6 @@ try {
 function applySettings() {
   document.body.classList.toggle("nokeys", settings.noKeys);
   document.body.classList.toggle("stickleft", settings.stickLeft);
-  document.body.classList.toggle("bigkeys", settings.bigKeys);
   document.querySelectorAll(".toggle").forEach(b => b.setAttribute("aria-checked", String(!!settings[b.dataset.setting])));
 }
 
@@ -104,9 +106,7 @@ function buildMaps() {
 
 document.querySelectorAll(".toggle").forEach(b => b.onclick = () => {
   settings[b.dataset.setting] = !settings[b.dataset.setting];
-  try {
-    localStorage.setItem("turtle-settings", JSON.stringify(settings));
-  } catch {}
+  saveSettings();
   applySettings();
 });
 
@@ -149,10 +149,14 @@ function chooseSkin(id) {
 
 function show(name) {
   mode = name;
-  for (const id of ["menu", "pause", "catch", "lose", "win"]) $("#" + id).classList.toggle("hidden", id !== name);
-  $("#hud").classList.toggle("hidden", name !== "run" && name !== "pause");
+  for (const id of ["menu", "pause", "lose", "win"]) $("#" + id).classList.toggle("hidden", id !== name);
+  $("#hud").classList.toggle("hidden", !["run", "pause", "edit"].includes(name));
+  $("#editor").classList.toggle("hidden", name !== "edit");
+  document.body.classList.toggle("editing", name === "edit");
+  if (name === "run" || name === "edit") placeControls();
   if (name !== "run") $("#danger").classList.add("hidden");
   if (name !== "win") confetti = [];
+  if (name !== "lose") video.pause();
   if (name === "menu") {
     showRecords();
     showRating();
@@ -177,22 +181,18 @@ function start() {
 }
 
 function caught() {
-  show("catch");
-  if (settings.noAnim) return showLose();
+  const done = Math.round(progress(G.turtle.x) * 100);
+  $("#loseText").textContent = "Поймал " + G.killer + ". Пройдено " + done + "% пути за " + fmt(G.time) + ".";
+  video.classList.toggle("hidden", settings.noAnim);
+  resetInput();
+  show("lose");
+  if (settings.noAnim) return;
   video.currentTime = 0;
   video.muted = false;
   video.play().catch(() => {
     video.muted = true;
-    video.play().catch(showLose);
+    video.play().catch(() => video.classList.add("hidden"));
   });
-}
-
-function showLose() {
-  if (mode !== "catch") return;
-  video.pause();
-  const done = Math.round(progress(G.turtle.x) * 100);
-  $("#loseText").textContent = "Поймал " + G.killer + ". Пройдено " + done + "% пути за " + fmt(G.time) + ".";
-  show("lose");
 }
 
 function won() {
@@ -218,12 +218,23 @@ document.querySelectorAll("#levels button").forEach(b => b.onclick = () => {
   showChoice();
 });
 $("#playBtn").onclick = start;
+$("#editBtn").onclick = () => {
+  cache.clear();
+  ["turbo", "shield", "invis"].forEach((kind, i) => $('.slot[data-slot="' + i + '"]').style.backgroundImage = "url(" + iconURL(kind) + ")");
+  $("#btnRak").classList.remove("cooling");
+  $("#btnRak b").textContent = "";
+  $("#btnRak").classList.remove("off");
+  show("edit");
+};
+$("#doneLayout").onclick = () => {
+  cache.clear();
+  show("menu");
+};
+document.querySelectorAll(".fullBtn").forEach(b => b.onclick = toggleFullscreen);
 document.querySelectorAll(".again").forEach(b => b.onclick = start);
 document.querySelectorAll(".toMenu").forEach(b => b.onclick = () => show("menu"));
 $("#resumeBtn").onclick = togglePause;
-$("#skipBtn").onclick = showLose;
-video.onended = showLose;
-video.onerror = () => showLose();
+video.onerror = () => video.classList.add("hidden");
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && mode === "run") togglePause();
 });
@@ -250,7 +261,7 @@ addEventListener("keydown", e => {
   if (e.code === "Space") useBoost();
   if (e.code === "KeyE") digHole();
   if (e.code === "KeyQ") throwOcto();
-  if (e.code === "KeyR") callRak(false);
+  if (e.code === "KeyR") callRak();
   if (/^Digit[123]$/.test(e.code)) selectSlot(Number(e.code.slice(5)) - 1);
 });
 addEventListener("keyup", e => keys.delete(e.code));
@@ -259,10 +270,19 @@ addEventListener("contextmenu", e => e.preventDefault());
 
 canvas.addEventListener("pointerdown", e => {
   if (mode !== "run" || stick) return;
+  let ox = e.clientX, oy = e.clientY;
+  if (settings.fixedStick) {
+    const p = controlCenter("stick");
+    ox = p.left + p.x;
+    oy = p.top + p.y;
+    if (Math.hypot(e.clientX - ox, e.clientY - oy) > 130 * settings.size) return;
+  }
   canvas.setPointerCapture(e.pointerId);
-  stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
+  stick = { id: e.pointerId, ox, oy, x: 0, y: 0 };
+  tilt(e);
 });
-canvas.addEventListener("pointermove", e => {
+
+function tilt(e) {
   if (!stick || e.pointerId !== stick.id) return;
   let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
   const d = Math.hypot(dx, dy);
@@ -272,7 +292,8 @@ canvas.addEventListener("pointermove", e => {
   }
   stick.x = dx / 50;
   stick.y = dy / 50;
-});
+}
+canvas.addEventListener("pointermove", tilt);
 for (const type of ["pointerup", "pointercancel"]) {
   canvas.addEventListener(type, e => {
     if (stick && e.pointerId === stick.id) stick = null;
@@ -290,8 +311,7 @@ function press(sel, fn) {
 }
 press("#btnHole", digHole);
 press("#btnOcto", throwOcto);
-press("#btnRak", () => callRak(false));
-press("#btnUse", useBoost);
+press("#btnRak", () => callRak());
 press("#pauseBtn", togglePause);
 for (let i = 0; i < 3; i++) {
   press('.slot[data-slot="' + i + '"]', () => {
@@ -324,6 +344,7 @@ function put(sel, prop, value) {
   const el = $(sel);
   if (prop === "text") el.textContent = value;
   else if (prop === "left" || prop === "width" || prop === "backgroundImage") el.style[prop] = value;
+  else if (prop.startsWith("--")) el.style.setProperty(prop, value);
   else el.classList.toggle(prop, value);
 }
 
@@ -345,14 +366,16 @@ function hud() {
   put("#clock", "text", G.L.name + " · " + fmt(G.time));
   put("#btnHole b", "text", String(G.ammo.holes));
   put("#btnOcto b", "text", String(G.ammo.octo));
-  put("#btnRak b", "text", G.rakCd > 0 ? Math.ceil(G.rakCd) + "с" : "");
+  put("#btnRak b", "text", G.rakFree ? "+" + G.rakFree : G.rakCd > 0 ? Math.ceil(G.rakCd) + "с" : "");
   put("#btnHole", "off", !G.ammo.holes);
   put("#btnOcto", "off", !G.ammo.octo);
-  put("#btnRak", "off", G.rakCd > 0);
-  put("#btnUse", "off", !G.slots[G.sel]);
+  put("#btnRak", "off", G.rakCd > 0 && !G.rakFree);
+  put("#btnRak", "cooling", G.rakCd > 0 && !G.rakFree);
+  put("#btnRak", "--p", (1 - G.rakCd / G.L.rakCd).toFixed(2));
   G.slots.forEach((s, i) => {
     put('.slot[data-slot="' + i + '"]', "backgroundImage", s ? "url(" + iconURL(s) + ")" : "none");
     put('.slot[data-slot="' + i + '"]', "sel", G.sel === i);
+    put('.slot[data-slot="' + i + '"]', "empty", !s);
   });
   const active = Object.keys(G.fx).filter(k => G.fx[k] > 0).map(k => k + ":" + Math.ceil(G.fx[k]));
   const sig = active.join("|");
@@ -381,15 +404,16 @@ function draw() {
   const camY = p.y + Math.sin(p.a) * look - vh / 2;
   ctx.setTransform(dpr * s, 0, 0, dpr * s, -camX * s * dpr, -camY * s * dpr);
   render(ctx, { x: camX, y: camY, w: vw, h: vh }, clockTime);
-  if (mode === "run" && (stick || touch.matches)) {
-    const x = stick ? stick.ox : settings.stickLeft ? 90 : w - 90, y = stick ? stick.oy : h - 110;
+  if (mode === "run" && (stick || settings.fixedStick || touch.matches)) {
+    const home = stick ? null : controlCenter("stick"), k = settings.size;
+    const x = stick ? stick.ox : home.left + home.x, y = stick ? stick.oy : home.top + home.y;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalAlpha = stick ? 1 : 0.55;
-    oval(ctx, x, y, 59, 59, "#2a1a22aa");
-    oval(ctx, x, y, 54, 54, "#ffffff44");
+    ctx.globalAlpha = stick ? 1 : settings.alpha * 0.7;
+    oval(ctx, x, y, 50 * k, 50 * k, "#2a1a2288");
+    oval(ctx, x, y, 46 * k, 46 * k, "#ffffff33");
     const kx = x + (stick ? stick.x * 50 : 0), ky = y + (stick ? stick.y * 50 : 0);
-    oval(ctx, kx, ky, 29, 29, INK);
-    oval(ctx, kx, ky, 25, 25, "#fff6d8");
+    oval(ctx, kx, ky, 24 * k, 24 * k, INK);
+    oval(ctx, kx, ky, 21 * k, 21 * k, "#fff6d8");
     ctx.globalAlpha = 1;
   }
 }
@@ -416,15 +440,14 @@ function frame(now) {
     if (G.over === "lose") caught();
     else if (G.over === "win") won();
   }
-  if (mode !== "catch") {
-    draw();
-    drawConfetti(dt);
-  }
+  draw();
+  drawConfetti(dt);
   requestAnimationFrame(frame);
 }
 
 document.querySelectorAll("img[data-icon]").forEach(i => i.src = iconURL(i.dataset.icon));
 applySettings();
+setupEditor();
 buildSkins();
 buildMaps();
 show("menu");
