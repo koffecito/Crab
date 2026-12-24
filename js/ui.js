@@ -235,6 +235,9 @@ document.querySelectorAll(".again").forEach(b => b.onclick = start);
 document.querySelectorAll(".toMenu").forEach(b => b.onclick = () => show("menu"));
 $("#resumeBtn").onclick = togglePause;
 video.onerror = () => video.classList.add("hidden");
+video.onended = () => {
+  if (mode === "lose") show("menu");
+};
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && mode === "run") togglePause();
 });
