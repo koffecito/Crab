@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta charset="utf-8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -162,20 +161,5 @@
 <script src="js/audio.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/ui.js"></script>
-<script>
-  const tg = window.Telegram?.WebApp;
-
-  if (tg) {
-    tg.ready();
-    tg.expand();
-
-    tg.setHeaderColor("#0B2029");
-    tg.setBackgroundColor("#0B2029");
-
-    if (tg.requestFullscreen) {
-      tg.requestFullscreen();
-    }
-  }
-</script>
 </body>
 </html>
