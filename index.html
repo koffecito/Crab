@@ -13,27 +13,25 @@
 <div id="hud" class="hidden">
   <div id="progress">
     <img src="assets/tx.jpg" alt="TX">
-    <div id="track"><div id="fill"></div><span id="mCrab">🦀</span><img id="mTurtle" alt=""></div>
+    <div id="track"><div id="fill"></div><img id="mCrab" data-icon="crab" alt=""><img id="mTurtle" alt=""></div>
     <img src="assets/mrc.jpg" alt="MRC">
   </div>
   <div id="info">
     <span id="crabStatus" class="chip"></span>
     <span id="clock" class="chip"></span>
-    <button id="pauseBtn" class="chip" type="button">⏸</button>
+    <button id="pauseBtn" class="chip" type="button" aria-label="Пауза"><img data-icon="pause" alt=""></button>
   </div>
   <div id="effects"></div>
-  <div id="bottom">
+  <div id="pad">
     <div id="slots">
       <button type="button" class="slot" data-slot="0"></button>
       <button type="button" class="slot" data-slot="1"></button>
       <button type="button" class="slot" data-slot="2"></button>
     </div>
-    <div id="actions">
-      <button type="button" class="act" id="btnHole">🕳️<b></b><small>Ямка<span class="pc"> E</span></small></button>
-      <button type="button" class="act" id="btnOcto">🐙<b></b><small>Кинуть<span class="pc"> Q</span></small></button>
-      <button type="button" class="act" id="btnRak">🦞<b></b><small>Рак<span class="pc"> R</span></small></button>
-      <button type="button" class="act big" id="btnUse">⚡<small><span class="pc">Пробел</span><span class="nopc">Буст</span></small></button>
-    </div>
+    <button type="button" class="act" id="btnHole"><img data-icon="hole" alt=""><b></b><small>Ямка<span class="pc"> E</span></small></button>
+    <button type="button" class="act" id="btnOcto"><img data-icon="octo" alt=""><b></b><small>Кинуть<span class="pc"> Q</span></small></button>
+    <button type="button" class="act" id="btnRak"><img data-icon="rak" alt=""><b></b><small>Рак<span class="pc"> R</span></small></button>
+    <button type="button" class="act" id="btnUse"><img data-icon="bolt" alt=""><small><span class="pc">Пробел</span><span class="nopc">Буст</span></small></button>
   </div>
 </div>
 
@@ -45,12 +43,12 @@
       <img src="assets/mrc.jpg" alt="MRC">
     </header>
     <nav id="tabs">
-      <button type="button" data-tab="skins" class="sel"><i>🎭</i>Герой</button>
-      <button type="button" data-tab="maps"><i>🗺️</i>Карта</button>
-      <button type="button" data-tab="levels"><i>🔥</i>Сложность</button>
-      <button type="button" data-tab="rating"><i>🏆</i>Рейтинг</button>
-      <button type="button" data-tab="settings"><i>⚙️</i>Настройки</button>
-      <button type="button" data-tab="help"><i>📖</i>Как играть</button>
+      <button type="button" data-tab="skins" class="sel"><i><img data-icon="hero" alt=""></i>Герой</button>
+      <button type="button" data-tab="maps"><i><img data-icon="map" alt=""></i>Карта</button>
+      <button type="button" data-tab="levels"><i><img data-icon="fire" alt=""></i>Сложность</button>
+      <button type="button" data-tab="rating"><i><img data-icon="trophy" alt=""></i>Рейтинг</button>
+      <button type="button" data-tab="settings"><i><img data-icon="gear" alt=""></i>Настройки</button>
+      <button type="button" data-tab="help"><i><img data-icon="book" alt=""></i>Как играть</button>
     </nav>
     <main>
       <section data-panel="skins">
@@ -64,12 +62,18 @@
       </section>
       <section data-panel="levels" class="hidden">
         <div id="levels">
-          <button type="button" data-level="easy" class="sel"><b>🌴 Легко</b><span>Только краб. Много усилений.</span><small></small></button>
-          <button type="button" data-level="hard"><b>🦖 Сложно</b><span>Краб быстрее. Приходит рептилоид.</span><small></small></button>
-          <button type="button" data-level="extreme"><b>🐓 Тяжело</b><span>Всё быстрее. С неба падает петух.</span><small></small></button>
+          <button type="button" data-level="easy" class="sel"><b><img data-icon="palm" alt="">Легко</b><span>Только краб. Много усилений.</span><small></small></button>
+          <button type="button" data-level="hard"><b><img data-icon="rip" alt="">Сложно</b><span>Краб быстрее. Приходит рептилоид.</span><small></small></button>
+          <button type="button" data-level="extreme"><b><img data-icon="rooster" alt="">Тяжело</b><span>Всё быстрее. С неба падает петух.</span><small></small></button>
         </div>
       </section>
       <section data-panel="settings" class="hidden">
+        <button type="button" class="toggle" data-setting="stickLeft" role="switch">
+          <span><b>Джойстик слева</b><small>Кнопки переедут вправо.</small></span><i></i>
+        </button>
+        <button type="button" class="toggle" data-setting="bigKeys" role="switch">
+          <span><b>Крупные кнопки</b><small>Увеличивает кнопки умений.</small></span><i></i>
+        </button>
         <button type="button" class="toggle" data-setting="noAnim" role="switch">
           <span><b>Отключить анимацию при проигрыше</b><small>Сразу показывает экран поражения.</small></span><i></i>
         </button>
@@ -78,20 +82,20 @@
         </button>
       </section>
       <section data-panel="help" class="hidden">
-        <h3>🎯 Цель</h3>
+        <h3><img data-icon="target" alt="">Цель</h3>
         <p>Добеги от базы TX до базы MRC и не попадись.</p>
-        <h3>🕹️ Управление</h3>
+        <h3><img data-icon="gear" alt="">Управление</h3>
         <p>Движение: джойстик<span class="pc">, WASD или стрелки</span>.</p>
         <p class="pc">Пауза: P или Esc.</p>
         <p>Дорога поворачивает, меняй направление вместе с ней.</p>
-        <h3>🛠️ Умения</h3>
-        <p>🕳️ Ямка<span class="pc"> (E)</span>: враг проваливается.</p>
-        <p>🐙 Осьминожек<span class="pc"> (Q)</span>: оглушает врага.</p>
-        <p>🦞 Рак<span class="pc"> (R)</span>: тащит краба в пещерку.</p>
-        <h3>⚡ Усиления</h3>
+        <h3><img data-icon="shovel" alt="">Умения</h3>
+        <p><img data-icon="hole" alt="">Ямка<span class="pc"> (E)</span>: враг проваливается.</p>
+        <p><img data-icon="octo" alt="">Осьминожек<span class="pc"> (Q)</span>: оглушает врага.</p>
+        <p><img data-icon="rak" alt="">Рак<span class="pc"> (R)</span>: тащит краба в пещерку.</p>
+        <h3><img data-icon="bolt" alt="">Усиления</h3>
         <p>Подбирай их на песке.</p>
-        <p>Выбери слот<span class="pc"> (1–3)</span> и жми кнопку ⚡<span class="pc"> или Пробел</span>.</p>
-        <h3>🐓 Петух</h3>
+        <p>Нажми на слот, чтобы сразу применить.<span class="pc"><br>На клавиатуре: 1–3 выбирают, Пробел применяет.</span></p>
+        <h3><img data-icon="rooster" alt="">Петух</h3>
         <p>Только на «Тяжело». Уходи из красных кругов.</p>
       </section>
     </main>
@@ -139,6 +143,7 @@
 <script src="js/track.js"></script>
 <script src="js/game.js"></script>
 <script src="js/art.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
