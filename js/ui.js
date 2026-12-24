@@ -39,7 +39,7 @@ function setRecord(m, l, v) {
 
 const fmt = s => s.toFixed(1) + " с";
 
-const settings = { noAnim: false, noKeys: false, stickLeft: false, fixedStick: false, size: 1, alpha: 0.85, layout: {} };
+const settings = { noAnim: false, noKeys: false, stickLeft: false, fixedStick: false, size: 1, alpha: 0.85, music: 0.5, sfx: 0.7, layout: {} };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem("turtle-settings")));
 } catch {}
@@ -186,7 +186,7 @@ function caught() {
   video.classList.toggle("hidden", settings.noAnim);
   resetInput();
   show("lose");
-  if (settings.noAnim) return;
+  if (settings.noAnim) return Sound.play("lose");
   video.currentTime = 0;
   video.muted = false;
   video.play().catch(() => {
@@ -200,6 +200,7 @@ function won() {
   if (best) setRecord(mapId, level, G.time.toFixed(2));
   $("#winText").textContent = "Время: " + fmt(G.time) + ". " + (best ? "Новый рекорд!" : "Рекорд: " + fmt(old) + ".");
   show("win");
+  Sound.play("win");
   confetti = Array.from({ length: 180 }, () => ({
     x: rand(0, size.w), y: rand(-size.h, 0), v: rand(90, 260), a: rand(0, 6), s: rand(5, 11),
     color: "hsl(" + Math.floor(rand(0, 360)) + " 90% 60%)"
@@ -240,7 +241,38 @@ video.onended = () => {
 };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && mode === "run") togglePause();
+  if (document.hidden) Sound.sleep();
+  else Sound.unlock();
 });
+/*
+#---------
+# AUDIO
+#---------
+*/
+for (const type of ["pointerdown", "pointerup", "keydown"]) addEventListener(type, Sound.unlock, true);
+addEventListener("click", e => {
+  if (e.target.closest(".screen button")) Sound.play("click");
+});
+for (const [id, key] of [["#musicRange", "music"], ["#sfxRange", "sfx"]]) {
+  const range = $(id);
+  range.value = settings[key] * 100;
+  Sound.volume(key, settings[key]);
+  range.oninput = () => {
+    settings[key] = range.value / 100;
+    Sound.volume(key, settings[key]);
+    saveSettings();
+  };
+  range.onchange = () => Sound.play("pickup");
+}
+
+function soundFrame() {
+  if (G.sounds.length) {
+    new Set(G.sounds).forEach(name => Sound.play(name));
+    G.sounds.length = 0;
+  }
+  const calm = mode === "menu" || mode === "edit";
+  Sound.music(mode === "run" ? "game" : calm ? "menu" : null, mode === "run" && threat() < 180);
+}
 /*
 #---------
 # INPUT
@@ -443,6 +475,7 @@ function frame(now) {
     if (G.over === "lose") caught();
     else if (G.over === "win") won();
   }
+  soundFrame();
   draw();
   drawConfetti(dt);
   requestAnimationFrame(frame);
