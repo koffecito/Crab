@@ -167,6 +167,16 @@ const ICONS = {
     c.scale(0.44, 0.44);
     drawRooster(c, 0, 10, 0);
   },
+  coin(c) {
+    oval(c, 0, 0, 20, 20, "#c98a12");
+    oval(c, 0, -1, 17, 17, "#ffd23f");
+    oval(c, 0, -1, 11, 11, "#f0b41e");
+    star(c, 0, -1, 9, "#fff3b0");
+  },
+  bomzh(c) {
+    c.scale(0.55, 0.55);
+    drawBomzh(c, { x: 0, y: 10, dir: 0, walk: 0 }, 0);
+  },
   hero(c) {
     c.scale(0.6, 0.6);
     drawTurtle(c, { x: 0, y: 0, dir: 0, moving: false }, 0);

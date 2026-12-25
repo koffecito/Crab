@@ -273,6 +273,8 @@ function soundFrame() {
   }
   const audible = mode === "run" || mode === "menu" || mode === "edit";
   Sound.music(audible ? MAP_MUSIC[mapId] : null, mode === "run" && threat() < 180);
+  const m = G.bum, talking = mode === "run" && m && m.state === "chase";
+  Sound.speak(talking ? clamp(1 - (dist(m, G.turtle) - 100) / 600, 0.5, 1) : 0);
 }
 /*
 #---------
@@ -414,12 +416,13 @@ function hud() {
     put('.slot[data-slot="' + i + '"]', "empty", !s);
   });
   const active = Object.keys(G.fx).filter(k => G.fx[k] > 0).map(k => k + ":" + Math.ceil(G.fx[k]));
+  if (G.slowed) active.push("bomzh:медленно");
   const sig = active.join("|");
   if (cache.get("fx") !== sig) {
     cache.set("fx", sig);
     $("#effects").replaceChildren(...active.map(a => {
       const [kind, left] = a.split(":"), chip = document.createElement("span");
-      chip.append(Object.assign(new Image(), { src: iconURL(kind), alt: "" }), left + "с");
+      chip.append(Object.assign(new Image(), { src: iconURL(kind), alt: "" }), kind === "bomzh" ? left : left + "с");
       return chip;
     }));
   }

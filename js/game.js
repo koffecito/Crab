@@ -21,7 +21,9 @@ function newGame(level, mapId = "beach") {
     slots: [null, null, null], sel: 0,
     fx: { turbo: 0, shield: 0, net: 0, invis: 0, magnet: 0 },
     history: [], sounds: [], caves: [],
-    strikes: [], roosterT: ROOSTER.first
+    strikes: [], roosterT: ROOSTER.first,
+    bum: L.bum ? { x: -200, y: 300, dir: 0, walk: 0, state: "off", t: BUM.first } : null,
+    coin: null, coinT: 0, slowed: false
   };
   for (let x = 420; x < WORLD.length - 400; x += 1100) G.caves.push({ x, y: WORLD.top + 10 });
   return G;
@@ -295,20 +297,24 @@ function updateRak(dt) {
   }
 }
 
+function dropStrike(x, y) {
+  G.strikes.push({ x, y: clamp(y, WORLD.top, WORLD.bottom), t: ROOSTER.warn, hit: false });
+}
+
 function updateRooster(dt) {
-  if (!G.L.rooster) return;
+  const R = G.L.rooster;
+  if (!R) return;
   const t = G.turtle;
   G.roosterT -= dt;
   if (G.roosterT <= 0 && t.x < WORLD.finish - 300) {
-    G.roosterT = ROOSTER.every + rand(-1, 1);
-    const lead = t.moving && G.fx.invis <= 0 ? TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * ROOSTER.warn : 0;
+    G.roosterT = R.every + rand(-0.8, 0.8);
+    const pace = TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * (G.slowed ? BUM.slow : 1);
+    const lead = t.moving && G.fx.invis <= 0 ? pace * ROOSTER.warn : 0;
+    const x = t.x + Math.cos(t.dir) * lead + rand(-20, 20);
+    const y = t.y + Math.sin(t.dir) * lead + rand(-20, 20);
     sfx("warn");
-    G.strikes.push({
-      x: t.x + Math.cos(t.dir) * lead + rand(-20, 20),
-      y: clamp(t.y + Math.sin(t.dir) * lead + rand(-20, 20), WORLD.top, WORLD.bottom),
-      t: ROOSTER.warn,
-      hit: false
-    });
+    dropStrike(x, y);
+    if (Math.random() < R.pair) dropStrike(x + rand(-40, 60), y + (y > TRACK.middle ? -160 : 160));
     say("Ко-ко-КУ!", t.x, t.y - 60);
   }
   G.strikes = G.strikes.filter(s => {
@@ -328,6 +334,59 @@ function updateRooster(dt) {
   });
 }
 
+function updateCoin(dt) {
+  const t = G.turtle, c = G.coin;
+  if (!c) return;
+  const d = dist(c, t);
+  if (G.fx.magnet > 0 && d < 340) {
+    c.x += (t.x - c.x) / (d || 1) * 420 * dt;
+    c.y += (t.y - c.y) / (d || 1) * 420 * dt;
+  }
+  if (d < 42) {
+    const m = G.bum;
+    G.coin = null;
+    m.state = "leave";
+    m.t = 1.6;
+    sfx("pickup");
+    say("Монетка отдана!", t.x, t.y - 40);
+  } else if (c.x < t.x - 170) {
+    G.coin = null;
+    G.coinT = BUM.coinRetry;
+  }
+}
+
+function updateBum(dt) {
+  const m = G.bum, t = G.turtle;
+  if (!m) return;
+  if (m.state === "off") {
+    m.t -= dt;
+    if (m.t <= 0 && t.x < WORLD.finish - 700) {
+      m.state = "chase";
+      m.x = Math.max(60, t.x - 330);
+      m.y = t.y;
+      G.coinT = BUM.coinDelay;
+      say("Бомжик!", t.x, t.y - 80);
+    }
+  } else if (m.state === "chase") {
+    const d = dist(m, t);
+    if (d > BUM.keep) move(m, t.x, t.y, Math.min(d - BUM.keep, (d > 260 ? BUM.rush : BUM.speed) * dt) / dt, dt);
+    if (!G.coin) {
+      G.coinT -= dt;
+      const x = t.x + rand(240, 400);
+      if (G.coinT <= 0 && x < WORLD.finish - 80) G.coin = { x, y: rand(WORLD.top + 50, WORLD.bottom - 50) };
+    }
+    updateCoin(dt);
+  } else {
+    m.t -= dt;
+    move(m, m.x - 60, m.y > TRACK.middle ? WORLD.bottom : WORLD.top, 150, dt);
+    if (m.t <= 0) {
+      m.state = "off";
+      m.t = rand(BUM.gapMin, BUM.gapMax);
+    }
+  }
+  G.slowed = m.state === "chase" && dist(m, t) < BUM.reach;
+}
+
 function update(dt, input) {
   if (G.over) return;
   G.time += dt;
@@ -345,7 +404,7 @@ function update(dt, input) {
       ax = len;
       ay = 0;
     }
-    const speed = TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * Math.min(1, len);
+    const speed = TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * (G.slowed ? BUM.slow : 1) * Math.min(1, len);
     t.x = clamp(t.x + ax / len * speed * dt, 60, WORLD.length - 60);
     t.y = clamp(t.y + ay / len * speed * dt, WORLD.top, WORLD.bottom);
     t.dir = Math.atan2(ay, ax);
@@ -357,6 +416,7 @@ function update(dt, input) {
   updateRip(dt);
   updateRak(dt);
   updateRooster(dt);
+  updateBum(dt);
   if (G.over) return;
 
   G.spawnT -= dt;

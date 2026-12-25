@@ -173,6 +173,70 @@ function drawRooster(c, x, y, time) {
   c.restore();
 }
 
+function drawBomzh(c, e, time) {
+  const flip = Math.cos(e.dir) < -0.01 ? -1 : 1;
+  const step = Math.sin(e.walk) * 8;
+  c.save();
+  c.translate(e.x, e.y);
+  c.scale(flip, 1);
+  line(c, "#4d5a6e", 9, -7, 10, -9 + step, 27);
+  line(c, "#4d5a6e", 9, 7, 10, 9 - step, 27);
+  oval(c, -6 + step, 29, 9, 5, "#3a2a20");
+  oval(c, 13 - step, 29, 9, 5, "#3a2a20");
+  oval(c, -21, -6, 13, 15, "#b08a55", -0.3);
+  line(c, "#6e5330", 3, -28, -16, -12, -20, -4, -8);
+  shape(c, "#7a6a4f", -14, -17, 14, -17, 19, 15, 11, 11, 4, 17, -4, 11, -11, 16, -19, 13);
+  shape(c, "#c2703d", -10, -2, 0, -3, 1, 7, -9, 8);
+  shape(c, "#5f8a5a", 5, 3, 13, 2, 14, 10, 6, 11);
+  line(c, "#7a6a4f", 8, 10, -9, 24, -2 + step / 2, 30, -10);
+  oval(c, 31, -11, 5, 5, "#e8ab84");
+  oval(c, 3, -28, 14, 14, "#e8ab84");
+  shape(c, "#8d8378", -9, -24, -4, -12, 0, -16, 5, -9, 9, -16, 14, -12, 17, -25, 8, -21);
+  oval(c, 8, -21, 4, 3, "#5a2a22");
+  eyes(c, 5, -31, 6, false);
+  oval(c, 15, -26, 4.5, 4, "#e0685a");
+  c.fillStyle = "#3f6f8f";
+  c.beginPath();
+  c.arc(2, -36, 15, Math.PI, 0);
+  c.fill();
+  line(c, "#315873", 6, -13, -36, 17, -36);
+  oval(c, -2, -52, 5, 5, "#e2e2e2");
+  c.restore();
+}
+
+function drawBum(c, time) {
+  const m = G.bum;
+  if (!m || m.state === "off") return;
+  const e = onTrack(m), flip = Math.cos(e.dir) < -0.01, frame = frameOf(e.walk);
+  oval(c, e.x, e.y + 30, 26, 7, "#0003");
+  sticker(c, e.x, e.y, "bomzh " + frame + " " + flip, a => {
+    drawBomzh(a, { x: 0, y: 0, dir: flip ? Math.PI : 0, walk: phaseOf(frame) }, 0);
+  });
+  if (m.state !== "chase") return;
+  const side = flip ? -1 : 1;
+  for (let i = 0; i < 3; i++) {
+    const p = (time * 1.6 + i / 3) % 1;
+    c.strokeStyle = "rgba(255,255,255," + (1 - p).toFixed(2) + ")";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(e.x + side * 16, e.y - 26, 8 + p * 24, side > 0 ? -0.8 : Math.PI - 0.8, side > 0 ? 0.8 : Math.PI + 0.8);
+    c.stroke();
+  }
+}
+
+function drawCoin(c, time) {
+  if (!G.coin) return;
+  const p = onTrack(G.coin), y = p.y + Math.sin(time * 5) * 4;
+  oval(c, p.x, p.y + 22, 16, 5, "#0002");
+  const pulse = (time * 1.4) % 1;
+  c.strokeStyle = "rgba(255,230,80," + (1 - pulse).toFixed(2) + ")";
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(p.x, y, 20 + pulse * 22, 0, TAU);
+  c.stroke();
+  drawIcon(c, "coin", p.x, y, 44);
+}
+
 function onTrack(e) {
   const p = G.track.map(e.x, e.y);
   return { ...e, x: p.x, y: p.y, dir: (e.dir || 0) + p.a };
@@ -607,6 +671,7 @@ function render(c, view, time) {
     drawIcon(c, it.kind, it.x, it.y + bob, 36);
   }
   drawStrikeZones(c, time);
+  drawCoin(c, time);
   drawDust(c, t, time);
   c.globalAlpha = g.fx.invis > 0 ? 0.35 : 1;
   oval(c, t.x, t.y + 24, 30, 7, "#0003");
@@ -621,6 +686,7 @@ function render(c, view, time) {
   if (g.fx.magnet > 0) drawIcon(c, "magnet", t.x, t.y - 48, 24);
   const foes = [{ e: cr, draw: drawCrab, icon: "crab", s: g.crab.x }];
   if (g.rip) foes.unshift({ e: onTrack(g.rip), draw: drawRip, icon: "rip", s: g.rip.x });
+  drawBum(c, time);
   for (const f of foes) drawEnemy(c, f.e, f.draw, time);
   if (g.fx.net > 0) for (const f of foes) if (f.e.state !== "cave") drawIcon(c, "net", f.e.x, f.e.y + 8, 44);
   if (g.rak) drawRak(c, onTrack(g.rak), time);

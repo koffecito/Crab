@@ -18,6 +18,22 @@ const Sound = (() => {
   const hz = note => 440 * Math.pow(2, (note - 69) / 12);
   const player = new Audio();
   player.loop = true;
+  const voice = new Audio("assets/bomzh.mp3");
+  voice.loop = true;
+  voice.preload = "auto";
+  let speech = null, spoken = 0, primed = false;
+
+  function prime() {
+    if (primed || spoken) return;
+    voice.muted = true;
+    voice.play().then(() => {
+      primed = true;
+      if (!spoken) voice.pause();
+      voice.muted = false;
+    }).catch(() => {
+      voice.muted = false;
+    });
+  }
 
   function resume() {
     if (track && volume.music > 0 && !document.hidden) player.play().catch(() => {});
@@ -33,6 +49,9 @@ const Sound = (() => {
         music = audio.createGain();
         audio.createMediaElementSource(player).connect(music);
         music.connect(audio.destination);
+        speech = audio.createGain();
+        audio.createMediaElementSource(voice).connect(speech);
+        speech.connect(audio.destination);
       }
       noise = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate);
       const data = noise.getChannelData(0);
@@ -41,10 +60,11 @@ const Sound = (() => {
     }
     if (audio && audio.state !== "running" && !document.hidden) audio.resume();
     if (player.paused) resume();
+    prime();
   }
 
   function apply() {
-    const level = volume.music * MUSIC_LEVEL;
+    const level = volume.music * MUSIC_LEVEL * (spoken ? 0.4 : 1);
     if (music) music.gain.value = level;
     player.volume = music ? 1 : level;
     if (effects) effects.gain.value = volume.sfx * 0.65;
@@ -127,12 +147,26 @@ const Sound = (() => {
     rewind() {
       player.currentTime = 0;
     },
+    speak(level) {
+      const next = volume.sfx > 0 && !document.hidden ? level * Math.min(1, volume.sfx * 1.3) : 0;
+      const changed = !next !== !spoken;
+      spoken = next;
+      if (speech) speech.gain.value = next;
+      voice.volume = speech ? 1 : next;
+      if (changed) {
+        apply();
+        if (next) voice.currentTime = 0;
+        else voice.pause();
+      }
+      if (next && voice.paused) voice.play().catch(() => {});
+    },
     volume(kind, value) {
       volume[kind] = value;
       apply();
     },
     sleep() {
       player.pause();
+      voice.pause();
       if (audio) audio.suspend();
     },
     get player() {
