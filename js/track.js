@@ -66,7 +66,7 @@ function buildTrack(id) {
     };
   };
   const far = (px, py) => points.every((p, i) => i % 4 || Math.hypot(p.x - px, p.y - py) > 325);
-  const decor = [], specks = [];
+  const decor = [], specks = [], litter = [];
   for (let s = -1400, i = 0; s < 8600; s += 140, i++) {
     const h = Math.abs(Math.sin(i * 12.9898));
     for (const side of [-1, 1]) {
@@ -77,6 +77,10 @@ function buildTrack(id) {
       const r = Math.abs(Math.sin(i * 91.7 + j * 47.3));
       specks.push({ ...map(s + j * 47, 40 + r * 530), h: r });
     }
+    for (let j = 0; j < 2; j++) {
+      const r = Math.abs(Math.sin(i * 37.1 + j * 17.9)), q = Math.abs(Math.sin(i * 53.3 + j * 29.7));
+      litter.push({ ...map(s + j * 70 + q * 40, 50 + r * 510), h: q, k: (i + j * 2) % 3 });
+    }
   }
-  return trackCache[id] = { id, theme: MAPS[id], angle: angleAt, map, points, decor, specks };
+  return trackCache[id] = { id, theme: MAPS[id], angle: angleAt, map, points, decor, specks, litter };
 }

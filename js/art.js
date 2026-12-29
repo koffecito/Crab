@@ -480,6 +480,113 @@ const DECOR = {
   }
 };
 
+const LITTER = {
+  palm(c, d) {
+    if (d.k === 0) {
+      star(c, d.x, d.y, 11, d.h > 0.5 ? "#ff8a5c" : "#ff6f91");
+      oval(c, d.x, d.y, 2.5, 2.5, "#fff3cf");
+    } else if (d.k === 1) {
+      c.fillStyle = "#fff6e6";
+      c.beginPath();
+      c.arc(d.x, d.y + 5, 10, Math.PI, 0);
+      c.fill();
+      for (const a of [-5, 0, 5]) line(c, "#e3b98f", 1.5, d.x, d.y + 5, d.x + a, d.y - 3);
+    } else {
+      oval(c, d.x, d.y, 6, 4, "#c9a56a");
+      oval(c, d.x + 10, d.y + 4, 3, 2.5, "#b8935a");
+    }
+  },
+  tree(c, d) {
+    if (d.k < 2) {
+      for (const a of [-8, 0, 8]) line(c, "#5f8f35", 3, d.x, d.y + 6, d.x + a, d.y - 6 - d.h * 4);
+    } else {
+      for (let j = 0; j < 5; j++) {
+        const a = j * TAU / 5;
+        oval(c, d.x + Math.cos(a) * 5, d.y + Math.sin(a) * 5, 4, 4, d.h > 0.5 ? "#fff" : "#ffb3d1");
+      }
+      oval(c, d.x, d.y, 3, 3, "#ffd23f");
+    }
+  },
+  pine(c, d) {
+    if (d.k === 0) {
+      oval(c, d.x, d.y + 3, 26 + d.h * 14, 10, "#dcecf8");
+      oval(c, d.x - 4, d.y, 20 + d.h * 10, 7, "#fff");
+    } else if (d.k === 1) {
+      for (let j = 0; j < 3; j++) {
+        const a = j * Math.PI / 3, dx = Math.cos(a) * 8, dy = Math.sin(a) * 8;
+        line(c, "#a9d4f0", 2, d.x - dx, d.y - dy, d.x + dx, d.y + dy);
+      }
+    } else {
+      oval(c, d.x, d.y, 4, 6, "#d3e4f2", 1.2);
+      oval(c, d.x + 16, d.y + 9, 4, 6, "#d3e4f2", 1.2);
+    }
+  },
+  rock(c, d) {
+    if (d.k === 0) {
+      const p = [d.x - 22, d.y + 4, d.x - 6, d.y - 5, d.x + 5, d.y + 3, d.x + 22, d.y - 4];
+      line(c, "#4a2a22", 6, ...p);
+      line(c, "#ff7a1f", 2, ...p);
+    } else {
+      oval(c, d.x, d.y, 8 + d.h * 5, 5 + d.h * 3, "#5c4a46");
+      oval(c, d.x - 2, d.y - 2, 4, 2.5, "#9d8b85");
+    }
+  }
+};
+
+const AMBIENT = {
+  snow: { count: 40, color: "#fff", vx: 14, vy: 55, size: 3 },
+  volcano: { count: 24, color: "#ffb02e", vx: 10, vy: -45, size: 2.5 },
+  jungle: { count: 12, color: "#8fd14f", vx: 26, vy: 34, size: 5 },
+  beach: { count: 14, color: "#fffbe8", vx: 30, vy: 6, size: 2 }
+};
+
+function drawAmbient(c, view, time) {
+  const a = AMBIENT[G.mapId], w = view.w + 40, h = view.h + 40;
+  const wrap = (v, m) => ((v % m) + m) % m;
+  c.fillStyle = a.color;
+  c.globalAlpha = 0.75;
+  c.beginPath();
+  for (let i = 0; i < a.count; i++) {
+    const p = Math.abs(Math.sin(i * 78.233)), q = Math.abs(Math.sin(i * 39.425));
+    const x = view.x - 20 + wrap(p * 4000 + time * a.vx * (0.6 + q) + Math.sin(time * 1.3 + i) * 18 - view.x, w);
+    const y = view.y - 20 + wrap(q * 4000 + time * a.vy * (0.6 + p) - view.y, h);
+    const r = a.size * (0.6 + p * 0.8);
+    c.moveTo(x + r, y);
+    c.ellipse(x, y, r, G.mapId === "jungle" ? r * 0.45 : r, G.mapId === "jungle" ? time + i : 0, 0, TAU);
+  }
+  c.fill();
+  c.globalAlpha = 1;
+}
+
+const BURSTS = {
+  pickup: { count: 10, color: "#ffe14a", reach: 55, life: 0.5, star: true },
+  coin: { count: 14, color: "#ffd23f", reach: 70, life: 0.6, star: true },
+  hit: { count: 10, color: "#c99bff", reach: 60, life: 0.45, star: true },
+  dirt: { count: 12, color: "#8a5a2b", reach: 65, life: 0.5 },
+  feathers: { count: 16, color: "#e8742a", reach: 95, life: 0.6 }
+};
+
+function drawBursts(c) {
+  for (const raw of G.bursts) {
+    const b = BURSTS[raw.kind], p = (G.time - raw.born) / b.life;
+    if (p < 0 || p >= 1) continue;
+    const at = onTrack(raw), out = b.reach * (1 - (1 - p) * (1 - p));
+    c.globalAlpha = 1 - p * p;
+    c.strokeStyle = "#fff";
+    c.lineWidth = 5 * (1 - p);
+    c.beginPath();
+    c.arc(at.x, at.y, out * 0.7, 0, TAU);
+    c.stroke();
+    for (let i = 0; i < b.count; i++) {
+      const a = i * TAU / b.count + raw.born * 7, d = out * (i % 2 ? 1 : 0.65);
+      const x = at.x + Math.cos(a) * d, y = at.y + Math.sin(a) * d;
+      if (b.star) star(c, x, y, 7 * (1 - p) + 2, b.color);
+      else oval(c, x, y, 7 * (1 - p) + 2, 3.5 * (1 - p) + 1.5, i % 3 ? b.color : "#ffcf6a", a);
+    }
+  }
+  c.globalAlpha = 1;
+}
+
 const TILE = 384;
 const tiles = new Map();
 let tileKey = "";
@@ -506,6 +613,11 @@ function paintGround(c, i, j, size) {
   }
   c.lineJoin = "round";
   c.lineCap = "round";
+  c.strokeStyle = theme.ripple;
+  c.globalAlpha = 0.35;
+  c.lineWidth = TRACK.width + 74;
+  c.stroke(road);
+  c.globalAlpha = 1;
   c.strokeStyle = theme.edge;
   c.lineWidth = TRACK.width + 34;
   c.stroke(road);
@@ -517,6 +629,7 @@ function paintGround(c, i, j, size) {
     const p = track.points[n], q = track.points[n + 1];
     if (near(p, 40)) line(c, theme.speck, 6, p.x, p.y, q.x, q.y);
   }
+  for (const d of track.litter) if (near(d, 50)) LITTER[theme.decor](c, d);
   for (const d of track.decor) if (near(d, 100)) DECOR[theme.decor](c, d, 0);
 }
 
@@ -707,6 +820,8 @@ function render(c, view, time) {
     c.restore();
   }
   drawRoosters(c, time);
+  drawBursts(c);
+  drawAmbient(c, view, time);
   c.font = "bold 20px system-ui, sans-serif";
   c.textAlign = "center";
   for (const raw of g.msgs) {

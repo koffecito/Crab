@@ -20,7 +20,7 @@ function newGame(level, mapId = "beach") {
     ammo: { holes: L.holes, octo: L.octo },
     slots: [null, null, null], sel: 0,
     fx: { turbo: 0, shield: 0, net: 0, invis: 0, magnet: 0 },
-    history: [], sounds: [], caves: [],
+    history: [], sounds: [], caves: [], bursts: [],
     strikes: [], roosterT: ROOSTER.first,
     bum: L.bum ? { x: -200, y: 300, dir: 0, walk: 0, state: "off", t: BUM.first } : null,
     coin: null, coinT: 0, slowed: false
@@ -31,6 +31,10 @@ function newGame(level, mapId = "beach") {
 
 function sfx(name) {
   G.sounds.push(name);
+}
+
+function burst(kind, x, y) {
+  G.bursts.push({ kind, x, y, born: G.time });
 }
 
 function say(text, x, y) {
@@ -113,6 +117,7 @@ function pickUp(item) {
     if (!G.slots[G.sel]) G.sel = free;
   }
   sfx("pickup");
+  burst("pickup", item.x, item.y);
   say(b.name, item.x, item.y - 30);
   return true;
 }
@@ -156,6 +161,7 @@ function checkTraps(e) {
       e.x = h.x;
       e.y = h.y;
       sfx("trap");
+      burst("dirt", h.x, h.y);
       say("Провалился!", h.x, h.y - 50);
       return;
     }
@@ -322,6 +328,7 @@ function updateRooster(dt) {
     if (s.t <= 0 && !s.hit) {
       s.hit = true;
       sfx("rooster");
+      burst("feathers", s.x, s.y);
       if (dist(G.track.map(s.x, s.y), G.track.map(t.x, t.y)) < ROOSTER.radius) {
         if (G.fx.shield > 0) say("Щит спас!", t.x, t.y - 40);
         else {
@@ -348,6 +355,7 @@ function updateCoin(dt) {
     m.state = "leave";
     m.t = 1.6;
     sfx("pickup");
+    burst("coin", t.x, t.y);
     say("Монетка отдана!", t.x, t.y - 40);
   } else if (c.x < t.x - 170) {
     G.coin = null;
@@ -446,6 +454,7 @@ function update(dt, input) {
       e.dash = 0;
       e.air = 0;
       sfx("hit");
+      burst("hit", e.x, e.y);
       say("Бам!", e.x, e.y - 50);
       return false;
     }
@@ -460,6 +469,7 @@ function update(dt, input) {
     return h.used > 0;
   });
 
+  G.bursts = G.bursts.filter(b => G.time - b.born < 1);
   G.msgs = G.msgs.filter(m => (m.t -= dt) > 0);
 
   if (t.x >= WORLD.finish) {

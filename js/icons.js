@@ -168,6 +168,9 @@ const ICONS = {
     c.scale(0.44, 0.44);
     drawRooster(c, 0, 10, 0);
   },
+  play(c) {
+    shape(c, "#fff", -14, -20, 20, 0, -14, 20);
+  },
   coin(c) {
     oval(c, 0, 0, 20, 20, "#c98a12");
     oval(c, 0, -1, 17, 17, "#ffd23f");
