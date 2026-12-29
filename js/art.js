@@ -415,11 +415,19 @@ function drawDust(c, t, time) {
 function drawEnemy(c, e, draw, time) {
   if (e.state === "cave") return;
   if (e.state === "stuck") {
-    oval(c, e.x, e.y + 16, 46, 20, "#6b4a22");
-    oval(c, e.x, e.y + 18, 36, 13, "#3d2810");
+    const rim = draw === drawCrab ? 54 : 36;
+    oval(c, e.x, e.y + 16, rim + 10, 22, "#6b4a22");
+    oval(c, e.x, e.y + 18, rim, 15, "#3d2810");
     c.save();
     c.beginPath();
-    c.rect(e.x - 90, e.y - 110, 180, 128);
+    c.moveTo(e.x - 90, e.y - 110);
+    c.lineTo(e.x + 90, e.y - 110);
+    c.lineTo(e.x + 90, e.y - 4);
+    c.lineTo(e.x + rim, e.y - 4);
+    c.lineTo(e.x + rim, e.y + 18);
+    c.ellipse(e.x, e.y + 18, rim, 10, 0, 0, Math.PI);
+    c.lineTo(e.x - rim, e.y - 4);
+    c.lineTo(e.x - 90, e.y - 4);
     c.clip();
     foeSticker(c, e, draw, time, 14);
     c.restore();
@@ -678,12 +686,12 @@ function render(c, view, time) {
   heroSticker(c, t, time);
   c.globalAlpha = 1;
   if (g.fx.shield > 0) {
-    oval(c, t.x, t.y, 50, 44, "#7fe3ff55");
+    oval(c, t.x, t.y - 7, 50, 48, "#7fe3ff55");
     c.strokeStyle = "#fff";
     c.lineWidth = 2;
     c.stroke();
   }
-  if (g.fx.magnet > 0) drawIcon(c, "magnet", t.x, t.y - 48, 24);
+  if (g.fx.magnet > 0) drawIcon(c, "magnet", t.x, t.y - 66, 24);
   const foes = [{ e: cr, draw: drawCrab, icon: "crab", s: g.crab.x }];
   if (g.rip) foes.unshift({ e: onTrack(g.rip), draw: drawRip, icon: "rip", s: g.rip.x });
   drawBum(c, time);

@@ -106,7 +106,8 @@ const ICONS = {
     line(c, "#fff", 2.5, -15, 10, -14, 15);
   },
   turbo(c) {
-    shape(c, "#ffb02e", -10, 8, -22, 22, -4, 15);
+    shape(c, "#ff8a1f", -12, 6, -21, 21, -6, 12);
+    shape(c, "#ffd23f", -11, 8.5, -16, 16, -8.5, 11);
     shape(c, "#e8453c", -16, 0, -5, -6, -3, 6);
     shape(c, "#e8453c", 0, 16, 6, 5, -6, 3);
     oval(c, 3, -3, 19, 10, "#eef4ff", -Math.PI / 4);
@@ -227,12 +228,36 @@ const ICONS = {
 };
 const iconCache = {}, urlCache = {};
 
+function iconFit(name) {
+  const c = Object.assign(document.createElement("canvas"), { width: 200, height: 200 }).getContext("2d", { willReadFrequently: true });
+  c.translate(100, 100);
+  ICONS[name](c);
+  const data = c.getImageData(0, 0, 200, 200).data;
+  let left = 200, right = 0, top = 200, bottom = 0;
+  for (let y = 0; y < 200; y++) {
+    for (let x = 0; x < 200; x++) {
+      if (data[(y * 200 + x) * 4 + 3] < 40) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  const scale = Math.min(1, 44 / Math.max(right - left + 1, bottom - top + 1));
+  return { scale, x: 100 - (left + right + 1) / 2, y: 100 - (top + bottom + 1) / 2 };
+}
+
 function iconSprite(name) {
   if (!iconCache[name]) {
     const cv = Object.assign(document.createElement("canvas"), { width: 112, height: 112 });
-    const c = cv.getContext("2d");
+    const c = cv.getContext("2d"), fit = iconFit(name);
     c.setTransform(2, 0, 0, 2, 56, 56);
-    sticker(c, 0, 0, "icon " + name, a => ICONS[name](a), 72, 2.4);
+    sticker(c, 0, 8, "icon " + name, a => {
+      a.translate(0, -8);
+      a.scale(fit.scale, fit.scale);
+      a.translate(fit.x, fit.y);
+      ICONS[name](a);
+    }, 56, 2.4);
     iconCache[name] = cv;
   }
   return iconCache[name];
