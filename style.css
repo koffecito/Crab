@@ -193,3 +193,4 @@ section[data-panel=help] h3:first-child{margin-top:0}
 #info{gap:4px}
 .chip{padding:3px 7px;font-size:11px}
 }
+.fullHint:empty{display:none}
