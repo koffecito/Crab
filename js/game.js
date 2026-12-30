@@ -23,8 +23,7 @@ function makeBum(wait) {
 }
 
 function newGame(level, mapId = "beach", { story = null, endless = false } = {}) {
-  const base = story ? LEVELS[story.base] : LEVELS[level];
-  const L = endless ? { ...ENDLESS.L } : { ...base, ...(story ? story.L : null) };
+  const L = endless ? { ...ENDLESS.L } : story ? storyLevel(story) : { ...LEVELS[level] };
   if (story) Object.assign(L, { name: "Уровень " + (story.id + 1), noItems: story.noItems, noRak: story.bare || story.noRak, ice: story.ice, items: story.items });
   if (story && story.bare) Object.assign(L, { holes: 0, octo: 0, items: ["turbo", "shield", "net", "invis", "magnet"] });
   const long = endless || Boolean(story && story.survive);
@@ -419,8 +418,8 @@ function updateBum(dt) {
     if (d > BUM.keep) move(m, t.x, t.y, Math.min(d - BUM.keep, (d > 260 ? BUM.rush : BUM.speed) * dt) / dt, dt);
     if (!G.coin) {
       G.coinT -= dt;
-      const x = t.x + rand(240, 400);
-      if (G.coinT <= 0 && x < G.finish - 80) G.coin = { x, y: rand(WORLD.top + 50, WORLD.bottom - 50) };
+      const x = Math.min(t.x + rand(240, 400), G.finish - 60);
+      if (G.coinT <= 0 && x > t.x + 60) G.coin = { x, y: rand(WORLD.top + 50, WORLD.bottom - 50) };
     }
     updateCoin(dt);
   } else {

@@ -178,6 +178,9 @@ const ICONS = {
     star(c, 0, 1, 21, "#ffd23f");
     oval(c, -5, -4, 3, 3, "#fff3b0");
   },
+  back(c) {
+    shape(c, "#fff", 14, -20, -20, 0, 14, 20);
+  },
   play(c) {
     shape(c, "#fff", -14, -20, 20, 0, -14, 20);
   },

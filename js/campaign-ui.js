@@ -51,28 +51,23 @@ function starRow(count) {
   return row;
 }
 
+let chapterView = Math.floor(pick / 5);
+
 function showStory() {
-  const total = Object.values(stars).reduce((a, b) => a + b, 0);
-  $("#starTotal").textContent = "Звёзды: " + total + " из " + STORY.length * 3;
-  $("#story").replaceChildren(...CHAPTERS.map((chapter, n) => {
-    const block = document.createElement("div"), grid = document.createElement("div");
-    grid.className = "levelGrid";
-    for (const s of STORY.slice(n * 5, n * 5 + 5)) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.disabled = !unlocked(s.id);
-      button.classList.toggle("sel", s.id === pick);
-      button.append(Object.assign(document.createElement("b"), { textContent: s.id + 1 }), starRow(stars[s.id] || 0));
-      button.onclick = () => {
-        pick = s.id;
-        preview();
-        showStory();
-        showChoice();
-      };
-      grid.append(button);
-    }
-    block.append(Object.assign(document.createElement("h3"), { textContent: chapter.name }), grid);
-    return block;
+  const chapter = CHAPTERS[chapterView], list = STORY.slice(chapterView * 5, chapterView * 5 + 5);
+  const got = list.reduce((sum, s) => sum + (stars[s.id] || 0), 0);
+  $("#chapterName").textContent = chapter.name;
+  $("#chapterInfo").textContent = "Глава " + (chapterView + 1) + " из " + CHAPTERS.length + " · звёзды " + got + "/15";
+  $("#prevChapter").disabled = chapterView === 0;
+  $("#nextChapter").disabled = chapterView === CHAPTERS.length - 1;
+  $("#story").replaceChildren(...list.map(s => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.disabled = !unlocked(s.id);
+    button.classList.toggle("sel", s.id === pick);
+    button.append(Object.assign(document.createElement("b"), { textContent: s.id + 1 }), starRow(stars[s.id] || 0));
+    button.onclick = () => choose(s.id);
+    return button;
   }));
   const s = STORY[pick];
   $("#levelName").textContent = s.id + 1 + ". " + s.name;
@@ -84,23 +79,73 @@ function showStory() {
   }));
 }
 
+function choose(id) {
+  pick = id;
+  chapterView = Math.floor(id / 5);
+  preview();
+  showStory();
+  showChoice();
+}
+
+function turnChapter(step) {
+  chapterView = clamp(chapterView + step, 0, CHAPTERS.length - 1);
+  const first = chapterView * 5;
+  if (!unlocked(first)) return showStory();
+  const open = STORY.slice(first, first + 5).filter(s => unlocked(s.id));
+  choose((open.find(s => !stars[s.id]) || open[0]).id);
+}
+
 function showEndless() {
   const best = endlessRecord(mapId);
-  $("#endlessBest").textContent = best ? "Рекорд на карте «" + MAPS[mapId].name + "»: " + best + " м" : "На карте «" + MAPS[mapId].name + "» рекорда пока нет.";
+  $("#endlessBest").textContent = best ? "Твой рекорд здесь: " + best + " м" : "Здесь рекорда пока нет.";
+}
+
+function updateHome() {
+  const total = Object.values(stars).reduce((a, b) => a + b, 0), best = endlessRecord(mapId);
+  const next = STORY.find(s => !stars[s.id]);
+  $("#sumStory").textContent = (next ? "Уровень " + (next.id + 1) + " из " + STORY.length : "Пройдена") + " · звёзды " + total + "/" + STORY.length * 3;
+  $("#sumRun").textContent = LEVELS[level].name + " · " + MAPS[mapId].name;
+  $("#sumEndless").textContent = best ? "Рекорд " + best + " м" : "Пока не поймают";
 }
 
 function setPlayMode(name) {
   playMode = name;
   save("turtle-mode", name);
-  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("sel", b.dataset.mode === name));
-  document.querySelectorAll("[data-mode-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.modePanel !== name));
   preview();
-  if (name === "story") showStory();
-  if (name === "endless") showEndless();
   showChoice();
 }
+/*
+#---------
+# PAGES
+#---------
+*/
+const TITLES = { home: "", story: "Кампания", run: "Забег", endless: "Бесконечный", skins: "Герой", rating: "Рекорды", settings: "Настройки", help: "Как играть" };
+let page = "home";
 
-document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setPlayMode(b.dataset.mode));
+function openPage(name) {
+  page = name;
+  document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== name));
+  document.querySelector(".menu").dataset.page = name;
+  $("#pageTitle").textContent = TITLES[name];
+  if (name === "run" || name === "endless") $("#" + name + "Maps").append($("#maps"));
+  if (PLAY_MODES.includes(name)) setPlayMode(name);
+  if (name === "story") {
+    chapterView = Math.floor(pick / 5);
+    showStory();
+  }
+  if (name === "endless") showEndless();
+  showChoice();
+  $(".menu main").scrollTop = 0;
+}
+
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => openPage(b.dataset.go));
+document.querySelector("#backBtn").onclick = () => openPage("home");
+document.querySelector("#prevChapter").onclick = () => turnChapter(-1);
+document.querySelector("#nextChapter").onclick = () => turnChapter(1);
+addEventListener("keydown", e => {
+  if (e.code === "Escape" && mode === "menu" && page !== "home") openPage("home");
+});
+
 /*
 #---------
 # RESULTS
@@ -122,6 +167,7 @@ function storyWon() {
   }));
   $("#nextBtn").classList.toggle("hidden", last);
   if (!last) pick = s.id + 1;
+  chapterView = Math.floor(pick / 5);
   showStory();
 }
 

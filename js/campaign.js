@@ -15,27 +15,37 @@ const CHAPTERS = [
 #---------
 */
 const STORY = [
-  { name: "Первый побег", text: "Добеги до Домика.", base: "easy", par: 48 },
-  { name: "Жемчужный берег", text: "Собери 6 жемчужин и добеги до Домика.", base: "easy", pearls: 8, need: 6, par: 55 },
-  { name: "Только ноги", text: "Ни ямок, ни осьминожек, ни рака.", base: "easy", bare: true, L: { crab: 150 }, par: 46 },
-  { name: "Ловушки", text: "Урони краба в ямку 3 раза.", base: "easy", traps: 3, L: { holes: 10, crab: 172, max: 200 }, par: 60 },
-  { name: "Братья-крабы", text: "За тобой гонятся два краба.", base: "easy", twins: true, L: { crab: 152 }, par: 50 },
-  { name: "Пришла горничная", text: "Рептилоид тоже вышел на охоту.", base: "hard", L: { crab: 172, lunge: 0, holes: 5 }, par: 50 },
-  { name: "Осьминожий тир", text: "Попади осьминожкой 5 раз.", base: "easy", hits: 5, L: { octo: 8, crab: 156 }, par: 58 },
-  { name: "Ночь в джунглях", text: "Темно. Видно только рядом.", base: "hard", dark: "#04120a", L: { rip: null, crab: 180, lunge: 5, holes: 3, octo: 2 }, par: 50 },
-  { name: "Рак-такси", text: "Отправь краба в пещерку 3 раза.", base: "easy", caves: 3, L: { rakCd: 9, cave: 3, crab: 160 }, par: 62 },
-  { name: "Продержись", text: "Продержись 60 секунд.", base: "hard", survive: 60, L: { max: 215, holes: 5, octo: 4, spawn: 2.8 } },
-  { name: "Гололёд", text: "Лапы скользят.", base: "easy", ice: true, L: { crab: 156 }, par: 52 },
-  { name: "Пустые сугробы", text: "Усилений на дороге нет.", base: "hard", noItems: true, L: { crab: 176, max: 215, rip: null, holes: 4, octo: 3 }, par: 46 },
-  { name: "Петушиный дождь", text: "Уходи из красных кругов.", base: "easy", L: { rooster: { every: 2.5, pair: 0.25 }, crab: 150 }, par: 50 },
-  { name: "Метель", text: "Ничего не видно. Найди 4 жемчужины.", base: "easy", dark: "#dcecf8", ice: true, pearls: 6, need: 4, L: { crab: 158 }, par: 60 },
-  { name: "Спринт", text: "Успей за 40 секунд.", base: "hard", limit: 40, items: ["turbo", "turbo", "net", "shield"], L: { spawn: 1.6, rip: null }, par: 37 },
-  { name: "Бомжик", text: "Монетки помогут от него отвязаться.", base: "hard", L: { bum: true, rip: null, crab: 180 }, par: 55 },
-  { name: "Трое на одного", text: "Два краба и рептилоид.", base: "hard", twins: true, L: { crab: 170, max: 212, lunge: 0, holes: 6, octo: 4, spawn: 2.8 }, par: 50 },
-  { name: "Без подмоги", text: "Без рака и без усилений. Сверху петух.", base: "hard", noItems: true, noRak: true, L: { crab: 160, max: 200, holes: 8, octo: 5, rooster: { every: 4.2, pair: 0.1 } }, par: 48 },
-  { name: "Чёрный пепел", text: "Темнота, петух и Бомжик.", base: "hard", dark: "#140806", L: { bum: true, rip: null, rooster: { every: 4.5, pair: 0 }, holes: 5, spawn: 2.6 }, par: 56 },
-  { name: "Царь-краб", text: "Огромный краб. Рак его не поднимет.", base: "hard", boss: true, noRak: true, L: { crab: 174, max: 218, holes: 7, octo: 5, spawn: 2.4, rooster: { every: 4, pair: 0.25 } }, par: 52 }
+  { name: "Первый побег", text: "Добеги до Домика.", par: 38 },
+  { name: "Жемчужный берег", text: "Собери 6 жемчужин и добеги до Домика.", pearls: 8, need: 6, par: 41 },
+  { name: "Только ноги", text: "Ни ямок, ни осьминожек, ни рака.", bare: true, L: { crab: 176, lunge: 8 }, par: 38 },
+  { name: "Ловушки", text: "Урони краба в ямку 3 раза.", traps: 3, L: { holes: 8, crab: 178, max: 205, lunge: 0 }, par: 47 },
+  { name: "Братья-крабы", text: "За тобой гонятся два краба.", twins: true, L: { crab: 178 }, par: 39 },
+  { name: "Пришла горничная", text: "Рептилоид тоже вышел на охоту.", rip: true, par: 39 },
+  { name: "Осьминожий тир", text: "Попади осьминожкой 5 раз.", hits: 5, L: { octo: 7, crab: 186 }, par: 45 },
+  { name: "Ночь в джунглях", text: "Темно. Видно только рядом.", dark: "#04120a", L: { holes: 2, octo: 2 }, par: 39 },
+  { name: "Рак-такси", text: "Отправь краба в пещерку 3 раза.", caves: 3, L: { rakCd: 9, cave: 3 }, par: 45 },
+  { name: "Продержись", text: "Продержись 60 секунд.", rip: true, survive: 60, L: { max: 238, holes: 4, octo: 3, spawn: 3.8 } },
+  { name: "Гололёд", text: "Лапы скользят.", ice: true, L: { crab: 182 }, par: 41 },
+  { name: "Пустые сугробы", text: "Усилений на дороге нет.", noItems: true, L: { crab: 190, max: 240, holes: 3, octo: 3 }, par: 41 },
+  { name: "Петушиный дождь", text: "Уходи из красных кругов.", L: { rooster: { every: 2.5, pair: 0.25 } }, par: 42 },
+  { name: "Метель", text: "Ничего не видно. Найди 4 жемчужины.", dark: "#dcecf8", ice: true, pearls: 6, need: 4, L: { crab: 182 }, par: 43 },
+  { name: "Спринт", text: "Успей за 37 секунд.", limit: 37, items: ["turbo", "turbo", "net", "shield"], L: { spawn: 1.6 }, par: 33 },
+  { name: "Бомжик", text: "Монетки помогут от него отвязаться.", L: { bum: true, crab: 188 }, par: 40 },
+  { name: "Трое на одного", text: "Два краба и рептилоид.", rip: true, twins: true, L: { crab: 180, lunge: 0, holes: 5, octo: 3, spawn: 3.8 }, par: 40 },
+  { name: "Без подмоги", text: "Без рака и без усилений. Сверху петух.", rip: true, noItems: true, noRak: true, L: { crab: 174, max: 218, holes: 8, octo: 5, rooster: { every: 4, pair: 0.1 } }, par: 47 },
+  { name: "Чёрный пепел", text: "Темнота, петух и Бомжик.", dark: "#140806", L: { bum: true, rooster: { every: 4.2, pair: 0 }, holes: 4, spawn: 3.8 }, par: 42 },
+  { name: "Царь-краб", text: "Огромный краб. Рак его не поднимет.", rip: true, boss: true, noRak: true, L: { crab: 184, max: 236, holes: 6, octo: 4, spawn: 3.6, rooster: { every: 3.8, pair: 0.25 } }, par: 42 }
 ].map((s, i) => ({ ...s, id: i, map: CHAPTERS[Math.floor(i / 5)].map }));
+
+function storyLevel(s) {
+  const k = s.id / (STORY.length - 1), mix = (a, b) => a + (b - a) * k;
+  return {
+    crab: Math.round(mix(178, 190)), accel: mix(2, 2.6), max: Math.round(mix(228, 252)), delay: mix(0.2, 0.1), lead: mix(0.3, 0.42),
+    lunge: mix(5.5, 4.5), stun: mix(0.72, 0.62), holes: 3, octo: 2, rakCd: Math.round(mix(26, 32)), cave: mix(5, 4), spawn: mix(3.8, 5), head: 1.8,
+    rip: s.rip ? { ...LEVELS.hard.rip, speed: Math.round(mix(166, 176)) } : null,
+    ...s.L
+  };
+}
 /*
 #---------
 # ENDLESS
