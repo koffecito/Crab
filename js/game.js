@@ -42,7 +42,7 @@ function newGame(level, mapId = "beach", { story = null, endless = false } = {})
     bum: L.bum ? makeBum(BUM.first) : null,
     coin: null, coinT: 0, slowed: false,
     pearls: [], pearlTotal: 0, hint: 0,
-    stats: { pearls: 0, traps: 0, hits: 0, caves: 0, boosts: 0, skills: 0 }
+    stats: { pearls: 0, traps: 0, hits: 0, caves: 0, boosts: 0 }
   };
   G.crab = makeCrab(40, 300, L.head);
   if (L.rip) G.rip = makeRip(-80, L.head + 2);
@@ -88,7 +88,6 @@ function digHole() {
   const t = G.turtle;
   if (G.holes.some(h => dist(h, t) < 40)) return;
   G.ammo.holes--;
-  G.stats.skills++;
   sfx("hole");
   G.holes.push({ x: t.x, y: t.y, used: 0 });
 }
@@ -101,7 +100,6 @@ function throwOcto() {
     .sort((a, b) => (harmless(a) - harmless(b)) || (dist(a, t) - dist(b, t)));
   if (!targets.length) return say("Нет цели", t.x, t.y - 40);
   G.ammo.octo--;
-  G.stats.skills++;
   sfx("throw");
   G.shots.push({ x: t.x, y: t.y, target: targets[0], spin: 0 });
 }
@@ -116,7 +114,6 @@ function callRak() {
   const behind = G.caves.filter(v => v.x <= c.x + 150);
   const cave = behind.length ? behind[behind.length - 1] : G.caves[0];
   G.rak = { x: c.x + 120, y: WORLD.bottom + 90, cave, phase: "go" };
-  G.stats.skills++;
   sfx("rak");
   say("Рак идёт!", G.turtle.x, G.turtle.y - 40);
   return true;

@@ -114,7 +114,7 @@ function goalText() {
   const s = G.story;
   if (G.endless && !s) return meters(G) + " м";
   if (!s) return "";
-  if (s.survive) return "Держись " + Math.max(0, Math.ceil(s.survive - G.time)) + " с";
+  if (s.survive) return "Держись " + Math.max(0, Math.ceil(s.survive - G.time)) + " с · Ямка " + Math.min(G.stats.traps, 2) + "/2";
   const list = GOALS.filter(g => s[g.key]).map(g => g.label + " " + Math.min(G.stats[g.stat], s[g.key]) + "/" + s[g.key]);
   if (s.limit) list.push("Осталось " + Math.max(0, Math.ceil(s.limit - G.time)) + " с");
   if (!list.length && G.pearls.length) list.push("Жемчуг " + G.stats.pearls + "/" + G.pearlTotal);
@@ -122,12 +122,12 @@ function goalText() {
 }
 
 function starRules(s) {
-  if (s.survive) return ["Победить", "Не брать усиления", "Без ямок, осьминожек и рака"];
+  if (s.survive) return ["Выжить", "Уронить врага в ямку 2 раза", "Не включать усиления"];
   return ["Пройти уровень", "Собрать все жемчужины", "Быстрее " + s.par + " с"];
 }
 
 function earnedStars() {
   const s = G.story;
-  if (s.survive) return [true, !G.stats.boosts, !G.stats.skills];
+  if (s.survive) return [true, G.stats.traps >= 2, !G.stats.boosts];
   return [true, G.stats.pearls >= G.pearlTotal, G.time <= s.par];
 }
