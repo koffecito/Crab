@@ -141,8 +141,8 @@ section[data-panel=home]{display:flex;flex-direction:column;gap:12px;min-height:
 #levels b{font-size:19px}
 #levels span{grid-column:1/-1;grid-row:2;font-size:13px;opacity:.75}
 #levels small{font-size:12px;color:#ffd34d;align-self:center}
-#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:11px;font-weight:600;background:#ffffff14}
+#tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:10.5px;font-weight:600;background:#ffffff14;min-width:0}
 #tools img{width:30px;height:30px}
 #levels b img,section[data-panel=help] img{width:28px;height:28px;vertical-align:middle;margin-right:5px}
 #maps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -156,12 +156,12 @@ section[data-panel=home]{display:flex;flex-direction:column;gap:12px;min-height:
 #rating dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
 #rating dd{font-weight:700;text-align:right}
 .menu main{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:2px}
-#skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#skins button,#levels button,.toggle{background:#ffffff12;border:2px solid #ffffff14;border-radius:16px}
-#skins button{padding:8px 2px}
-#skins button.sel,#levels button.sel{border-color:#ffd34d;background:#ffd34d26;box-shadow:0 0 14px #ffd34d55}
-#skins canvas{width:80%;max-width:96px;aspect-ratio:1;display:block;margin:0 auto}
-#skins small{display:block;font-size:13px;font-weight:600}
+#goods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#goods button,#levels button,.toggle{background:#ffffff12;border:2px solid #ffffff14;border-radius:16px}
+#goods button{padding:8px 2px}
+#goods button.sel,#levels button.sel{border-color:#ffd34d;background:#ffd34d26;box-shadow:0 0 14px #ffd34d55}
+#goods canvas{width:80%;max-width:96px;aspect-ratio:1;display:block;margin:0 auto}
+#goods small{display:block;font-size:13px;font-weight:600}
 #levels,section[data-panel=settings]{display:flex;flex-direction:column;gap:8px}
 .row{display:block;text-align:left;padding:12px 14px;background:#ffffff12;border:2px solid #ffffff14;border-radius:16px}
 .row b{display:block;font-size:15px}
@@ -183,7 +183,7 @@ section[data-panel=help] h3:first-child{margin-top:0}
 .menu main{grid-area:1/2/4/3}
 .menu footer{display:flex;flex-direction:column;gap:7px;text-align:center}
 .menu:not([data-page=home]) .note,.menu[data-page=home] #choice,.menu[data-page=home] #playBtn{display:none}
-.menu[data-page=skins] footer,.menu[data-page=rating] footer,.menu[data-page=settings] footer,.menu[data-page=help] footer{display:none}
+.menu[data-page=shop] footer,.menu[data-page=awards] footer,.menu[data-page=rating] footer,.menu[data-page=settings] footer,.menu[data-page=help] footer{display:none}
 @media (max-height:560px){
 .menu{max-width:760px;gap:6px;padding:10px}
 #menuHead{min-height:34px}
@@ -269,4 +269,60 @@ section[data-panel=home]{gap:8px}
 }
 @media (max-height:340px){
 #hero{display:none}
+}
+/*
+#---------
+# SHOP AND AWARDS
+#---------
+*/
+.coins{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#ffd34d;white-space:nowrap}
+.coins img{width:20px;height:20px}
+#wallet{position:absolute;right:0}
+.menu[data-page=home] #menuHead{justify-content:flex-start;min-height:56px}
+.menu[data-page=home] h1{text-align:left}
+.menu[data-page=story] #wallet,.menu[data-page=run] #wallet,.menu[data-page=endless] #wallet,.menu[data-page=rating] #wallet,.menu[data-page=settings] #wallet,.menu[data-page=help] #wallet{display:none}
+#shopTabs{position:sticky;top:-2px;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0 8px;background:#0d2236}
+#shopTabs button{padding:9px 2px;font-weight:700;background:#ffffff14}
+#shopTabs button.sel{background:#ffd34d;color:#2a1a22}
+#goods em{display:flex;justify-content:center;min-height:22px;align-items:center;font-style:normal;font-size:12px;font-weight:700;color:#8dff9d}
+#goods button.locked canvas{filter:saturate(.75)}
+#awardCount{text-align:center;font-weight:700;margin-bottom:8px}
+#awards{display:flex;flex-direction:column;gap:7px}
+#awards article{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:16px;background:#ffffff10}
+#awards article>img{width:34px;height:34px;filter:grayscale(1);opacity:.45}
+#awards article>div{flex:1;min-width:0}
+#awards b{display:block;font-size:14px}
+#awards small{display:block;font-size:12px;opacity:.75}
+#awards i{display:block;height:5px;margin-top:5px;border-radius:5px;background:linear-gradient(90deg,#ffd34d calc(var(--p)*100%),#0006 0)}
+#awards article.done{background:#2fa84f30}
+#awards article.done>img{filter:none;opacity:1}
+#awards article.done i{display:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);z-index:30;display:flex;align-items:center;gap:10px;width:max-content;max-width:92vw;padding:8px 16px 8px 10px;border-radius:18px;background:#14324af2;border:2px solid #ffd34d;box-shadow:0 8px 24px #0009;pointer-events:none;transform:translate(-50%,-14px);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#toast>img{width:36px;height:36px}
+#toast small{display:block;font-size:11px;opacity:.75}
+#toast b{display:block;font-size:14px}
+body:not(.editing) #menu:not(.hidden)~#toast{top:calc(env(safe-area-inset-top) + 8px)}
+#lose:not(.hidden)~#toast,#win:not(.hidden)~#toast{top:calc(env(safe-area-inset-top) + 4px)}
+#winCoins .coins,#loseCoins .coins{font-size:22px}
+#winCoins:empty,#loseCoins:empty{display:none}
+@media (max-height:560px){
+.menu[data-page=home] #menuHead{min-height:34px}
+#goods{grid-template-columns:repeat(5,1fr)}
+#goods canvas{max-width:56px}
+#tools button{gap:2px;padding:6px 2px}
+#tools img{width:18px;height:18px}
+#toast{top:calc(env(safe-area-inset-top) + 74px);padding:5px 12px 5px 8px}
+#toast>img{width:28px;height:28px}
+}
+#buy{z-index:26}
+#buy .card{max-width:320px;gap:8px}
+#buyPicture canvas{width:110px;height:110px;display:block;margin:0 auto}
+#buyName{font-size:18px;font-weight:700}
+#buyPrice .coins{font-size:22px}
+@media (max-height:500px){
+#buy .card{gap:4px;padding:10px}
+#buy h2{font-size:18px}
+#buyPicture canvas{width:64px;height:64px}
+#buy button{padding:7px}
 }
