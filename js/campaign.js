@@ -24,7 +24,7 @@ const STORY = [
   { name: "Осьминожий тир", text: "Попади осьминожкой 5 раз.", hits: 5, L: { octo: 7, crab: 186 }, par: 45 },
   { name: "Ночь в джунглях", text: "Темно. Видно только рядом.", dark: "#04120a", L: { holes: 2, octo: 2 }, par: 39 },
   { name: "Рак-такси", text: "Отправь краба в пещерку 3 раза.", caves: 3, L: { rakCd: 9, cave: 3 }, par: 45 },
-  { name: "Продержись", text: "Продержись 60 секунд.", rip: true, survive: 60, L: { max: 238, holes: 4, octo: 3, spawn: 3.8 } },
+  { name: "Продержись", text: "Продержись 45 секунд.", rip: true, survive: 45, L: { crab: 172, max: 210, lunge: 7, holes: 6, octo: 5, spawn: 2.4 } },
   { name: "Гололёд", text: "Лапы скользят.", ice: true, L: { crab: 182 }, par: 41 },
   { name: "Пустые сугробы", text: "Усилений на дороге нет.", noItems: true, L: { crab: 190, max: 240, holes: 3, octo: 3 }, par: 41 },
   { name: "Петушиный дождь", text: "Уходи из красных кругов.", L: { rooster: { every: 2.5, pair: 0.25 } }, par: 42 },

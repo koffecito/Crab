@@ -126,7 +126,7 @@ function useBoost() {
   if (G.over) return;
   const kind = G.slots[G.sel];
   if (!kind) return;
-  G.fx[kind] = BOOSTS[kind].time;
+  G.fx[kind] += BOOSTS[kind].time;
   G.stats.boosts++;
   sfx("boost");
   G.slots[G.sel] = null;
