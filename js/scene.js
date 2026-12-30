@@ -91,8 +91,8 @@ function chase(c, w, time) {
   const hx = w * 0.74 + Math.sin(time * 1.7) * 7, cx = w * 0.25 + Math.sin(time * 1.7 - 1.2) * 16;
   for (let i = 0; i < 7; i++) {
     const p = loop(time * 2.2 + i / 7, 1);
+    drawPuff(c, wallet.trail, hx - 30 - p * 66, 184 - p * 8 - (i % 3) * 3, p, i);
     c.globalAlpha = 0.55 * (1 - p);
-    oval(c, hx - 28 - p * 62, 190 - p * 14 - (i % 3) * 3, 4 + p * 10, 3 + p * 8, "#fff");
     oval(c, cx - 52 - p * 70, 194 - p * 18 - (i % 2) * 5, 6 + p * 15, 5 + p * 11, "#fff");
   }
   c.globalAlpha = 0.6;

@@ -119,7 +119,7 @@ function setPlayMode(name) {
 # PAGES
 #---------
 */
-const TITLES = { home: "", story: "Кампания", run: "Забег", endless: "Бесконечный", skins: "Герой", rating: "Рекорды", settings: "Настройки", help: "Как играть" };
+const TITLES = { home: "", story: "Кампания", run: "Забег", endless: "Бесконечный", shop: "Магазин", awards: "Достижения", rating: "Рекорды", settings: "Настройки", help: "Как играть" };
 let page = "home";
 
 function openPage(name) {
@@ -134,6 +134,9 @@ function openPage(name) {
     showStory();
   }
   if (name === "endless") showEndless();
+  if (name === "shop") showShop();
+  if (name === "awards") showAwards();
+  showWallet();
   showChoice();
   $(".menu main").scrollTop = 0;
 }

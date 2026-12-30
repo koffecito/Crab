@@ -116,25 +116,21 @@ document.querySelectorAll(".toggle").forEach(b => b.onclick = () => {
   applySettings();
 });
 
-function buildSkins() {
+function refreshLook() {
+  const icon = document.createElement("canvas");
+  icon.width = icon.height = 160;
+  const c = icon.getContext("2d");
+  c.scale(1.6, 1.6);
+  sticker(c, 50, 58, "map " + skin + " " + wallet.hat, a => drawHero(a, skin, wallet.hat, { x: 0, y: 0, dir: 0, moving: false }, 0), 130);
+  $("#mTurtle").src = icon.toDataURL();
+}
+
+function loadSkin() {
   try {
     const saved = localStorage.getItem("turtle-skin");
-    if (SKINS[saved]) skin = saved;
+    if (GOODS.hero[saved] && owns("hero", saved)) skin = saved;
   } catch {}
-  for (const [id, name] of Object.entries(SKINS)) {
-    const icon = document.createElement("canvas");
-    icon.width = icon.height = 160;
-    const c = icon.getContext("2d");
-    c.scale(1.8, 1.8);
-    sticker(c, 46, 52, "menu " + id, a => HEROES[id](a, { x: 0, y: 0, dir: 0, moving: false }, 0), 130);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.append(icon, Object.assign(document.createElement("small"), { textContent: name }));
-    button.onclick = () => chooseSkin(id);
-    button.dataset.skin = id;
-    $("#skins").append(button);
-  }
-  chooseSkin(skin);
+  refreshLook();
 }
 
 function chooseSkin(id) {
@@ -142,8 +138,7 @@ function chooseSkin(id) {
   try {
     localStorage.setItem("turtle-skin", id);
   } catch {}
-  document.querySelectorAll("#skins button").forEach(b => b.classList.toggle("sel", b.dataset.skin === id));
-  $("#mTurtle").src = $('#skins [data-skin="' + id + '"] canvas').toDataURL();
+  refreshLook();
   showChoice();
 }
 
@@ -158,6 +153,8 @@ function show(name) {
   if (name !== "win") confetti = [];
   if (name !== "lose") video.pause();
   if (name === "menu") {
+    store();
+    showWallet();
     showRecords();
     showRating();
     showEndless();
@@ -183,7 +180,12 @@ function start() {
   show("run");
 }
 
+function showGain(sel, coins) {
+  $(sel).replaceChildren(...coins ? [coinTag("+" + coins)] : []);
+}
+
 function caught() {
+  showGain("#loseCoins", settle(0));
   const done = Math.round(progress(G.turtle.x) * 100), failed = G.over === "fail";
   let text = "Поймал " + G.killer + ". ";
   if (failed) text = G.fail;
@@ -206,6 +208,7 @@ function caught() {
 }
 
 function won() {
+  const starsBefore = G.story ? stars[G.story.id] || 0 : 0;
   if (G.story) storyWon();
   else {
     const old = getRecord(mapId, level), best = !old || G.time < old;
@@ -216,6 +219,7 @@ function won() {
     $("#nextBtn").classList.add("hidden");
     $("#winText").textContent = G.endless ? endlessScore() : "Время: " + fmt(G.time) + ". " + (best ? "Новый рекорд!" : "Рекорд: " + fmt(old) + ".");
   }
+  showGain("#winCoins", settle(starsBefore));
   show("win");
   Sound.play("win");
   confetti = Array.from({ length: 180 }, () => ({
@@ -496,11 +500,13 @@ function frame(now) {
   if (mode !== "pause") clockTime += dt;
   if (mode === "run") {
     update(dt, readInput());
+    if (!G.over) watch();
     hud();
     if (G.over === "win") won();
     else if (G.over) caught();
   }
   soundFrame();
+  toastFrame(now);
   draw();
   if (mode === "menu" && page === "home") drawScene(clockTime);
   drawConfetti(dt);
@@ -510,9 +516,10 @@ function frame(now) {
 document.querySelectorAll("img[data-icon]").forEach(i => i.src = iconURL(i.dataset.icon));
 applySettings();
 setupEditor();
-buildSkins();
+loadSkin();
 buildMaps();
 setPlayMode(playMode);
+checkAwards();
 openPage("home");
 show("menu");
 requestAnimationFrame(frame);

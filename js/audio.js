@@ -122,6 +122,8 @@ const Sound = (() => {
         .forEach(([a, b, at, length]) => tone(effects, "sawtooth", a, b, now + at, length, 0.22));
       hiss(effects, now, 0.2, 0.3, 300);
     },
+    coin: () => notes([88, 95], "square", 0.05, 0.1, 0.16),
+    award: () => notes([79, 83, 86, 91], "square", 0.08, 0.16, 0.2),
     win: () => notes([72, 76, 79, 84, 79, 84, 88], "square", 0.12, 0.22, 0.22),
     lose: () => notes([64, 63, 62, 49], "sawtooth", 0.2, 0.3, 0.22),
     click: () => notes([79], "square", 0, 0.05, 0.12)

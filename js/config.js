@@ -7,10 +7,9 @@ const WORLD = { length: 7000, height: 600, top: 50, bottom: 560, start: 260, fin
 const TURTLE_SPEED = 180;
 /*
 #---------
-# SKINS AND ROOSTER
+# ROOSTER
 #---------
 */
-const SKINS = { turtle: "Черепашка", chicken: "Курица", beaver: "Бобёр", worm: "Червяк", nut: "Орех", seed: "Семечка" };
 const ROOSTER = { first: 4, warn: 1.3, radius: 75, rest: 0.6 };
 /*
 #---------

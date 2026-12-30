@@ -40,9 +40,9 @@ function newGame(level, mapId = "beach", { story = null, endless = false } = {})
     history: [], sounds: [], caves: [], bursts: [],
     strikes: [], roosterT: ROOSTER.first,
     bum: L.bum ? makeBum(BUM.first) : null,
-    coin: null, coinT: 0, slowed: false,
+    coin: null, coinT: 0, slowed: false, gold: [], goldNext: 0, near: false,
     pearls: [], pearlTotal: 0, hint: 0,
-    stats: { pearls: 0, traps: 0, hits: 0, caves: 0, boosts: 0 }
+    stats: { pearls: 0, traps: 0, hits: 0, caves: 0, boosts: 0, picks: 0, doubles: 0, blocks: 0, close: 0, gold: 0, bum: 0, dodges: 0, holes: 0, throws: 0 }
   };
   G.crab = makeCrab(40, 300, L.head);
   if (L.rip) G.rip = makeRip(-80, L.head + 2);
@@ -55,8 +55,26 @@ function newGame(level, mapId = "beach", { story = null, endless = false } = {})
       G.pearls.push({ x, y: WORLD.top + 90 + Math.abs(Math.sin((story.id + 1) * 7.3 + i * 4.1)) * 330 });
     }
   }
+  if (!G.endless) for (let i = 0; i < 4; i++) dropGold(900 + (WORLD.finish - 1500) * (i + rand(0.1, 0.9)) / 4);
+  G.goldNext = story && story.survive ? 6 : 1400;
   for (let x = 420; x < length - 400; x += 1100) G.caves.push({ x, y: WORLD.top + 10 });
   return G;
+}
+
+function dropGold(x) {
+  G.gold.push({ x, y: rand(WORLD.top + 50, WORLD.bottom - 50) });
+}
+
+function updateGold() {
+  const t = G.turtle;
+  if (G.endless) {
+    const survive = G.story && G.story.survive;
+    if ((survive ? G.time : t.x + 700) >= G.goldNext) {
+      G.goldNext += survive ? 9 : 1400;
+      dropGold(t.x + rand(250, 600));
+    }
+    G.gold = G.gold.filter(p => p.x > t.x - 1500);
+  }
 }
 
 function sfx(name) {
@@ -88,6 +106,7 @@ function digHole() {
   const t = G.turtle;
   if (G.holes.some(h => dist(h, t) < 40)) return;
   G.ammo.holes--;
+  G.stats.holes++;
   sfx("hole");
   G.holes.push({ x: t.x, y: t.y, used: 0 });
 }
@@ -100,6 +119,7 @@ function throwOcto() {
     .sort((a, b) => (harmless(a) - harmless(b)) || (dist(a, t) - dist(b, t)));
   if (!targets.length) return say("Нет цели", t.x, t.y - 40);
   G.ammo.octo--;
+  G.stats.throws++;
   sfx("throw");
   G.shots.push({ x: t.x, y: t.y, target: targets[0], spin: 0 });
 }
@@ -123,6 +143,7 @@ function useBoost() {
   if (G.over) return;
   const kind = G.slots[G.sel];
   if (!kind) return;
+  if (G.fx[kind] > 0) G.stats.doubles++;
   G.fx[kind] += BOOSTS[kind].time;
   G.stats.boosts++;
   sfx("boost");
@@ -148,6 +169,7 @@ function pickUp(item) {
     G.slots[free] = item.kind;
     if (!G.slots[G.sel]) G.sel = free;
   }
+  G.stats.picks++;
   sfx("pickup");
   burst("pickup", item.x, item.y);
   say(b.name, item.x, item.y - 30);
@@ -370,7 +392,7 @@ function updateRooster(dt) {
           G.over = "lose";
           G.killer = "петух";
         }
-      }
+      } else G.stats.dodges++;
     }
     return s.t > -ROOSTER.rest;
   });
@@ -388,6 +410,7 @@ function updateCoin(dt) {
     const m = G.bum;
     G.coin = null;
     m.state = "leave";
+    G.stats.bum++;
     m.t = 1.6;
     sfx("pickup");
     burst("coin", t.x, t.y);
@@ -486,6 +509,20 @@ function update(dt, input) {
     return it.life > 0;
   });
 
+  updateGold();
+  G.gold = G.gold.filter(p => {
+    const d = dist(p, t);
+    if (G.fx.magnet > 0 && d < 340) {
+      p.x += (t.x - p.x) / (d || 1) * 420 * dt;
+      p.y += (t.y - p.y) / (d || 1) * 420 * dt;
+    }
+    if (d >= 42) return true;
+    G.stats.gold++;
+    sfx("coin");
+    burst("coin", p.x, p.y);
+    return false;
+  });
+
   G.pearls = G.pearls.filter(p => {
     const d = dist(p, t);
     if (G.fx.magnet > 0 && d < 340) {
@@ -566,11 +603,19 @@ function update(dt, input) {
         e.y = clamp(e.y + Math.sin(a) * 170, WORLD.top, WORLD.bottom);
         e.state = "stun";
         e.t = 0.8;
+        G.stats.blocks++;
       }
     } else if (G.fx.invis <= 0 && d < (e.big ? 70 : 46)) {
       G.over = "lose";
       G.killer = e === G.rip ? "рептилоид" : "краб";
     }
+  }
+  if (G.over || G.fx.invis > 0 || G.fx.shield > 0) return;
+  const gap = threat();
+  if (gap < 75) G.near = true;
+  else if (G.near && gap > 160) {
+    G.near = false;
+    if (gap < Infinity) G.stats.close++;
   }
 }
 

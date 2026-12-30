@@ -366,9 +366,10 @@ function drawStars(c, e, time) {
 function heroSticker(c, t, time) {
   const flip = Math.cos(t.dir) < -0.01;
   const frame = t.moving ? frameOf(time * 16) : -1;
-  sticker(c, t.x, t.y, skin + " " + frame + " " + flip, a => {
+  const hero = skin, hat = wallet.hat;
+  sticker(c, t.x, t.y, hero + " " + hat + " " + frame + " " + flip, a => {
     const pose = { x: 0, y: 0, dir: flip ? Math.PI : 0, moving: frame >= 0 };
-    HEROES[skin](a, pose, frame >= 0 ? phaseOf(frame) / 16 : 0);
+    drawHero(a, hero, hat, pose, frame >= 0 ? phaseOf(frame) / 16 : 0);
   });
 }
 
@@ -394,22 +395,21 @@ function foeSticker(c, e, draw, time, sink) {
 }
 
 const dust = [];
-let dustTime = 0;
+let dustTime = 0, dustCount = 0;
 
 function drawDust(c, t, time) {
+  const trail = wallet.trail, long = trail !== "none";
   if (G.turtle.moving && (time - dustTime > 0.07 || time < dustTime)) {
     dustTime = time;
-    dust.push({ x: G.turtle.x - Math.cos(G.turtle.dir) * 24, y: G.turtle.y - Math.sin(G.turtle.dir) * 24 + 16, born: time });
-    if (dust.length > 8) dust.shift();
+    dust.push({ x: G.turtle.x - Math.cos(G.turtle.dir) * 30, y: G.turtle.y - Math.sin(G.turtle.dir) * 30 + 12, born: time, i: dustCount++ });
+    if (dust.length > 12) dust.shift();
   }
   for (const d of dust) {
-    const age = (time - d.born) / 0.45;
+    const age = (time - d.born) / (long ? 0.7 : 0.45);
     if (age < 0 || age > 1) continue;
     const p = onTrack(d);
-    c.globalAlpha = 0.6 * (1 - age);
-    oval(c, p.x, p.y - age * 8, 5 + age * 10, 4 + age * 8, "#fff");
+    drawPuff(c, trail, p.x, p.y, age, d.i);
   }
-  c.globalAlpha = 1;
 }
 
 function drawEnemy(c, e, draw, time) {
@@ -820,6 +820,12 @@ function render(c, view, time) {
   }
   drawStrikeZones(c, time);
   drawPearls(c, time);
+  for (const raw of g.gold) {
+    if (Math.abs(raw.x - g.turtle.x) > 1600) continue;
+    const p = onTrack(raw);
+    oval(c, p.x, p.y + 16, 13, 4, "#0003");
+    drawIcon(c, "money", p.x, p.y + Math.sin(time * 5 + raw.x) * 3, 30);
+  }
   drawCoin(c, time);
   drawDust(c, t, time);
   c.globalAlpha = g.fx.invis > 0 ? 0.35 : 1;
