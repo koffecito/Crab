@@ -40,56 +40,63 @@
 
 <div id="menu" class="screen">
   <div class="menu">
-    <header>
-      <img data-icon="crab" alt="Логово Краба">
+    <header id="menuHead">
+      <button type="button" id="backBtn" aria-label="Назад"><img data-icon="back" alt=""></button>
+      <h2 id="pageTitle"></h2>
       <h1>Побег<br><span>черепашки</span></h1>
-      <img data-icon="hero" alt="Домик">
     </header>
-    <nav id="tabs">
-      <button type="button" data-tab="mode" class="sel"><i><img data-icon="fire" alt=""></i>Режим</button>
-      <button type="button" data-tab="skins"><i><img data-icon="hero" alt=""></i>Герой</button>
-      <button type="button" data-tab="maps"><i><img data-icon="map" alt=""></i>Карта</button>
-      <button type="button" data-tab="rating"><i><img data-icon="trophy" alt=""></i>Рейтинг</button>
-      <button type="button" data-tab="settings"><i><img data-icon="gear" alt=""></i>Настройки</button>
-      <button type="button" data-tab="help"><i><img data-icon="book" alt=""></i>Как играть</button>
-    </nav>
     <main>
-      <section data-panel="mode">
+      <section data-panel="home">
+        <div id="hero">
+          <img data-icon="crab" alt="">
+          <button type="button" data-go="skins"><img id="heroImg" alt=""><small id="heroName"></small></button>
+        </div>
         <div id="modes">
-          <button type="button" data-mode="story">Кампания</button>
-          <button type="button" data-mode="run">Забег</button>
-          <button type="button" data-mode="endless">Бесконечный</button>
+          <button type="button" data-go="story" class="card-story"><img data-icon="map" alt=""><b>Кампания</b><small id="sumStory"></small></button>
+          <button type="button" data-go="run" class="card-run"><img data-icon="fire" alt=""><b>Забег</b><small id="sumRun"></small></button>
+          <button type="button" data-go="endless" class="card-endless"><img data-icon="bolt" alt=""><b>Бесконечный</b><small id="sumEndless"></small></button>
         </div>
-        <div data-mode-panel="story">
-          <div class="row">
-            <b id="levelName"></b>
-            <small id="levelText"></small>
-            <ul id="levelStars" class="rules"></ul>
-          </div>
-          <div id="story"></div>
-          <p id="starTotal" class="hint"></p>
+        <nav id="tools">
+          <button type="button" data-go="skins"><img data-icon="hero" alt="">Герой</button>
+          <button type="button" data-go="rating"><img data-icon="trophy" alt="">Рекорды</button>
+          <button type="button" data-go="settings"><img data-icon="gear" alt="">Настройки</button>
+          <button type="button" data-go="help"><img data-icon="book" alt="">Помощь</button>
+        </nav>
+      </section>
+      <section data-panel="story" class="hidden">
+        <div id="chapter">
+          <button type="button" id="prevChapter" aria-label="Назад"><img data-icon="back" alt=""></button>
+          <div><b id="chapterName"></b><small id="chapterInfo"></small></div>
+          <button type="button" id="nextChapter" aria-label="Дальше"><img data-icon="play" alt=""></button>
         </div>
-        <div data-mode-panel="run" class="hidden">
+        <div id="story"></div>
+        <div id="levelCard">
+          <b id="levelName"></b>
+          <small id="levelText"></small>
+          <ul id="levelStars" class="rules"></ul>
+        </div>
+      </section>
+      <section data-panel="run" class="hidden">
+        <h3>Сложность</h3>
         <div id="levels">
           <button type="button" data-level="easy" class="sel"><b><img data-icon="palm" alt="">Легко</b><span>Только краб. Много усилений.</span><small></small></button>
           <button type="button" data-level="hard"><b><img data-icon="rip" alt="">Сложно</b><span>Краб быстрее. Приходит рептилоид.</span><small></small></button>
           <button type="button" data-level="extreme"><b><img data-icon="rooster" alt="">Тяжело</b><span>Очень трудно. Петух и Бомжик.</span><small></small></button>
         </div>
-          <p class="hint">Карту выбирай во вкладке «Карта».</p>
+        <h3>Карта</h3>
+        <div id="runMaps"><div id="maps"></div></div>
+      </section>
+      <section data-panel="endless" class="hidden">
+        <div id="levelInfo">
+          <b>Беги, пока не поймают</b>
+          <small>Чем дальше, тем больше врагов.</small>
+          <small id="endlessBest"></small>
         </div>
-        <div data-mode-panel="endless" class="hidden">
-          <div class="row">
-            <b>Беги, пока не поймают</b>
-            <small>Чем дальше, тем больше врагов.<br>Карту выбирай во вкладке «Карта».</small>
-            <small id="endlessBest"></small>
-          </div>
-        </div>
+        <h3>Карта</h3>
+        <div id="endlessMaps"></div>
       </section>
       <section data-panel="skins" class="hidden">
         <div id="skins"></div>
-      </section>
-      <section data-panel="maps" class="hidden">
-        <div id="maps"></div>
       </section>
       <section data-panel="rating" class="hidden">
         <div id="rating"></div>
@@ -120,7 +127,7 @@
         <p class="pc">Пауза: P или Esc.</p>
         <p>Дорога поворачивает, меняй направление вместе с ней.</p>
         <h3><img data-icon="map" alt="">Режимы</h3>
-        <p>Кампания: 20 уровней, они открываются по очереди.<br>Забег: от Логова до Домика на выбранной сложности.<br>Бесконечный: беги, пока не поймают.</p>
+        <p>Кампания: 20 уровней, открываются по очереди.<br>Забег: от Логова до Домика на выбранной сложности.<br>Бесконечный: беги, пока не поймают.</p>
         <h3><img data-icon="shovel" alt="">Умения</h3>
         <p><img data-icon="hole" alt="">Ямка<span class="pc"> (E)</span>: враг проваливается.</p>
         <p><img data-icon="octo" alt="">Осьминожек<span class="pc"> (Q)</span>: оглушает врага.</p>
