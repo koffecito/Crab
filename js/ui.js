@@ -143,8 +143,7 @@ function chooseSkin(id) {
     localStorage.setItem("turtle-skin", id);
   } catch {}
   document.querySelectorAll("#skins button").forEach(b => b.classList.toggle("sel", b.dataset.skin === id));
-  $("#mTurtle").src = $("#heroImg").src = $('#skins [data-skin="' + id + '"] canvas').toDataURL();
-  $("#heroName").textContent = SKINS[id];
+  $("#mTurtle").src = $('#skins [data-skin="' + id + '"] canvas').toDataURL();
   showChoice();
 }
 
@@ -503,6 +502,7 @@ function frame(now) {
   }
   soundFrame();
   draw();
+  if (mode === "menu" && page === "home") drawScene(clockTime);
   drawConfetti(dt);
   requestAnimationFrame(frame);
 }
