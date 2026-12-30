@@ -168,6 +168,16 @@ const ICONS = {
     c.scale(0.44, 0.44);
     drawRooster(c, 0, 10, 0);
   },
+  pearl(c) {
+    shape(c, "#ff8fb1", -20, 6, -17, -8, -8, -17, 0, -19, 8, -17, 17, -8, 20, 6, 8, 16, -8, 16);
+    for (const x of [-11, 0, 11]) line(c, "#e0638c", 2, 0, 14, x * 1.4, -9);
+    oval(c, 0, 7, 9, 9, "#fff");
+    oval(c, -3, 4, 3, 3, "#cfe8ff");
+  },
+  medal(c) {
+    star(c, 0, 1, 21, "#ffd23f");
+    oval(c, -5, -4, 3, 3, "#fff3b0");
+  },
   play(c) {
     shape(c, "#fff", -14, -20, 20, 0, -14, 20);
   },

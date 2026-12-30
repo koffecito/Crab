@@ -9,23 +9,54 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 let G = null;
 
-function newGame(level, mapId = "beach") {
-  const L = LEVELS[level];
+function makeCrab(x, y, wait) {
+  return { x, y, dir: 0, state: "wait", t: wait, lunge: G ? G.L.lunge : 0, dash: 0, walk: 0 };
+}
+
+function makeRip(x, wait) {
+  const R = G.L.rip;
+  return { x, y: 440, dir: 0, state: "wait", t: wait, think: R.every, leap: R.leap, air: 0, run: 0, walk: 0 };
+}
+
+function makeBum(wait) {
+  return { x: -200, y: 300, dir: 0, walk: 0, state: "off", t: wait };
+}
+
+function newGame(level, mapId = "beach", { story = null, endless = false } = {}) {
+  const base = story ? LEVELS[story.base] : LEVELS[level];
+  const L = endless ? { ...ENDLESS.L } : { ...base, ...(story ? story.L : null) };
+  if (story) Object.assign(L, { name: "Уровень " + (story.id + 1), noItems: story.noItems, noRak: story.bare || story.noRak, ice: story.ice, items: story.items });
+  if (story && story.bare) Object.assign(L, { holes: 0, octo: 0, items: ["turbo", "shield", "net", "invis", "magnet"] });
+  const long = endless || Boolean(story && story.survive);
+  const length = long ? ENDLESS.length : WORLD.length;
   G = {
-    level, L, mapId, track: buildTrack(mapId), time: 0, over: null, msgs: [],
-    turtle: { x: WORLD.start, y: 300, dir: 0, moving: false },
-    crab: { x: 40, y: 300, dir: 0, state: "wait", t: L.head, lunge: L.lunge, dash: 0, walk: 0 },
-    rip: L.rip ? { x: -80, y: 440, dir: 0, state: "wait", t: L.head + 2, think: L.rip.every, leap: L.rip.leap, air: 0, run: 0, walk: 0 } : null,
+    level, L, mapId, story, endless: endless || long, stage: 0, length, finish: long ? length - 200 : WORLD.finish,
+    track: buildTrack(mapId, long ? length : 0), time: 0, over: null, fail: "", msgs: [],
+    turtle: { x: WORLD.start, y: 300, dir: 0, moving: false, vx: 0, vy: 0 },
+    crab: null, crab2: null, rip: null,
     rak: null, rakCd: 0, rakFree: 0, holes: [], shots: [], items: [], spawnT: 0.6,
     ammo: { holes: L.holes, octo: L.octo },
     slots: [null, null, null], sel: 0,
     fx: { turbo: 0, shield: 0, net: 0, invis: 0, magnet: 0 },
     history: [], sounds: [], caves: [], bursts: [],
     strikes: [], roosterT: ROOSTER.first,
-    bum: L.bum ? { x: -200, y: 300, dir: 0, walk: 0, state: "off", t: BUM.first } : null,
-    coin: null, coinT: 0, slowed: false
+    bum: L.bum ? makeBum(BUM.first) : null,
+    coin: null, coinT: 0, slowed: false,
+    pearls: [], pearlTotal: 0, hint: 0,
+    stats: { pearls: 0, traps: 0, hits: 0, caves: 0, boosts: 0, skills: 0 }
   };
-  for (let x = 420; x < WORLD.length - 400; x += 1100) G.caves.push({ x, y: WORLD.top + 10 });
+  G.crab = makeCrab(40, 300, L.head);
+  if (L.rip) G.rip = makeRip(-80, L.head + 2);
+  if (story && story.twins) G.crab2 = makeCrab(-70, 140, L.head + 2.5);
+  if (story && story.boss) G.crab.big = 1.7;
+  if (story && !story.survive) {
+    const count = G.pearlTotal = story.pearls || 3;
+    for (let i = 0; i < count; i++) {
+      const x = 800 + (WORLD.finish - 1400) * (i + 0.5) / count;
+      G.pearls.push({ x, y: WORLD.top + 90 + Math.abs(Math.sin((story.id + 1) * 7.3 + i * 4.1)) * 330 });
+    }
+  }
+  for (let x = 420; x < length - 400; x += 1100) G.caves.push({ x, y: WORLD.top + 10 });
   return G;
 }
 
@@ -42,7 +73,7 @@ function say(text, x, y) {
 }
 
 function enemies() {
-  return G.rip ? [G.crab, G.rip] : [G.crab];
+  return [G.crab, G.crab2, G.rip].filter(Boolean);
 }
 
 function harmless(e) {
@@ -58,6 +89,7 @@ function digHole() {
   const t = G.turtle;
   if (G.holes.some(h => dist(h, t) < 40)) return;
   G.ammo.holes--;
+  G.stats.skills++;
   sfx("hole");
   G.holes.push({ x: t.x, y: t.y, used: 0 });
 }
@@ -70,12 +102,14 @@ function throwOcto() {
     .sort((a, b) => (harmless(a) - harmless(b)) || (dist(a, t) - dist(b, t)));
   if (!targets.length) return say("Нет цели", t.x, t.y - 40);
   G.ammo.octo--;
+  G.stats.skills++;
   sfx("throw");
   G.shots.push({ x: t.x, y: t.y, target: targets[0], spin: 0 });
 }
 
 function callRak() {
   const c = G.crab;
+  if (G.L.noRak || c.big) return false;
   if (G.over || G.rak || c.state === "cave" || c.state === "dragged" || c.state === "wait") return false;
   if (!G.rakFree && G.rakCd > 0) return false;
   if (G.rakFree) G.rakFree--;
@@ -83,6 +117,7 @@ function callRak() {
   const behind = G.caves.filter(v => v.x <= c.x + 150);
   const cave = behind.length ? behind[behind.length - 1] : G.caves[0];
   G.rak = { x: c.x + 120, y: WORLD.bottom + 90, cave, phase: "go" };
+  G.stats.skills++;
   sfx("rak");
   say("Рак идёт!", G.turtle.x, G.turtle.y - 40);
   return true;
@@ -93,6 +128,7 @@ function useBoost() {
   const kind = G.slots[G.sel];
   if (!kind) return;
   G.fx[kind] = BOOSTS[kind].time;
+  G.stats.boosts++;
   sfx("boost");
   G.slots[G.sel] = null;
   const next = G.slots.findIndex(s => s);
@@ -123,11 +159,11 @@ function pickUp(item) {
 }
 
 function spawnItem() {
-  const keys = Object.keys(BOOSTS);
+  const keys = G.L.items || Object.keys(BOOSTS).filter(k => !(G.L.noRak && k === "rak"));
   let r = Math.random() * keys.reduce((s, k) => s + BOOSTS[k].weight, 0);
   const kind = keys.find(k => (r -= BOOSTS[k].weight) <= 0) || keys[0];
   const x = G.turtle.x + rand(220, 750);
-  if (x > WORLD.finish - 80) return;
+  if (x > G.finish - 80) return;
   G.items.push({ kind, x, y: rand(WORLD.top + 40, WORLD.bottom - 30), life: 14 });
 }
 /*
@@ -155,9 +191,11 @@ function checkTraps(e) {
   if (e.state !== "chase" || e.air > 0) return;
   for (const h of G.holes) {
     if (!h.used && Math.hypot(h.x - e.x, h.y - e.y) < 36) {
-      h.used = 3 * G.L.stun + 0.2;
+      const hold = 3 * G.L.stun * (e.big ? 0.45 : 1);
+      h.used = hold + 0.2;
       e.state = "stuck";
-      e.t = 3 * G.L.stun;
+      e.t = hold;
+      G.stats.traps++;
       e.x = h.x;
       e.y = h.y;
       sfx("trap");
@@ -175,8 +213,8 @@ function recover(e, dt) {
   }
 }
 
-function updateCrab(dt) {
-  const c = G.crab, L = G.L, t = G.turtle;
+function updateCrab(dt, c, pace) {
+  const L = G.L, t = G.turtle;
   recover(c, dt);
   if (c.state === "cave") {
     c.t -= dt;
@@ -188,7 +226,7 @@ function updateCrab(dt) {
   }
   if (c.state !== "chase") return;
   const d = dist(c, t);
-  let speed = Math.min(L.max, L.crab + L.accel * G.time);
+  let speed = Math.min(L.max, L.crab + L.accel * G.time) * pace;
   if (d > 420) speed *= 1 + Math.min(0.8, (d - 420) / 500);
   if (L.lunge) {
     c.lunge -= dt;
@@ -259,7 +297,7 @@ function updateRip(dt) {
   r.heading = (r.heading || 0) + clamp(turn, -3.2 * dt, 3.2 * dt);
   if (d < 90) r.heading = want;
   r.run = Math.abs(turn) < 0.3 ? Math.min(1, r.run + dt * 0.5) : Math.max(0, r.run - dt * 2);
-  let speed = R.speed * (0.75 + 0.45 * r.run) + G.time * 0.4;
+  let speed = R.speed * (0.75 + 0.45 * r.run) + Math.min(G.time, 120) * 0.4;
   if (d > 450) speed *= 1.35;
   if (r.air > 0) speed = R.speed * 2.2;
   if (G.fx.net > 0) speed *= 0.5;
@@ -294,6 +332,7 @@ function updateRak(dt) {
     c.x = k.x + 26;
     c.y = k.y;
     if (d < 8) {
+      G.stats.caves++;
       c.state = "cave";
       c.t = G.L.cave;
       c.x = k.cave.x;
@@ -312,7 +351,7 @@ function updateRooster(dt) {
   if (!R) return;
   const t = G.turtle;
   G.roosterT -= dt;
-  if (G.roosterT <= 0 && t.x < WORLD.finish - 300) {
+  if (G.roosterT <= 0 && t.x < G.finish - 300) {
     G.roosterT = R.every + rand(-0.8, 0.8);
     const pace = TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * (G.slowed ? BUM.slow : 1);
     const lead = t.moving && G.fx.invis <= 0 ? pace * ROOSTER.warn : 0;
@@ -368,7 +407,7 @@ function updateBum(dt) {
   if (!m) return;
   if (m.state === "off") {
     m.t -= dt;
-    if (m.t <= 0 && t.x < WORLD.finish - 700) {
+    if (m.t <= 0 && t.x < G.finish - 700) {
       m.state = "chase";
       m.x = Math.max(60, t.x - 330);
       m.y = t.y;
@@ -381,7 +420,7 @@ function updateBum(dt) {
     if (!G.coin) {
       G.coinT -= dt;
       const x = t.x + rand(240, 400);
-      if (G.coinT <= 0 && x < WORLD.finish - 80) G.coin = { x, y: rand(WORLD.top + 50, WORLD.bottom - 50) };
+      if (G.coinT <= 0 && x < G.finish - 80) G.coin = { x, y: rand(WORLD.top + 50, WORLD.bottom - 50) };
     }
     updateCoin(dt);
   } else {
@@ -404,23 +443,31 @@ function update(dt, input) {
 
   const len = Math.hypot(input.x, input.y);
   t.moving = len > 0.15;
+  let ax = 0, ay = 0;
   if (t.moving) {
     const a = G.track.angle(t.x);
-    let ax = input.x * Math.cos(a) + input.y * Math.sin(a);
-    let ay = input.y * Math.cos(a) - input.x * Math.sin(a);
+    ax = input.x * Math.cos(a) + input.y * Math.sin(a);
+    ay = input.y * Math.cos(a) - input.x * Math.sin(a);
     if (ax > 0 && Math.abs(Math.atan2(ay, ax)) < 0.4) {
       ax = len;
       ay = 0;
     }
     const speed = TURTLE_SPEED * (G.fx.turbo > 0 ? 1.5 : 1) * (G.slowed ? BUM.slow : 1) * Math.min(1, len);
-    t.x = clamp(t.x + ax / len * speed * dt, 60, WORLD.length - 60);
-    t.y = clamp(t.y + ay / len * speed * dt, WORLD.top, WORLD.bottom);
     t.dir = Math.atan2(ay, ax);
-  }
+    ax = ax / len * speed;
+    ay = ay / len * speed;
+  } else ax = ay = 0;
+  const grip = G.L.ice ? Math.min(1, dt * 2.6) : 1;
+  t.vx += (ax - t.vx) * grip;
+  t.vy += (ay - t.vy) * grip;
+  t.x = clamp(t.x + t.vx * dt, 60, G.length - 60);
+  t.y = clamp(t.y + t.vy * dt, WORLD.top, WORLD.bottom);
   G.history.push({ time: G.time, x: t.x, y: t.y });
   while (G.history.length && G.history[0].time < G.time - 1) G.history.shift();
 
-  updateCrab(dt);
+  if (G.endless && !G.story) updateEndless();
+  updateCrab(dt, G.crab, 1);
+  if (G.crab2) updateCrab(dt, G.crab2, 0.9);
   updateRip(dt);
   updateRak(dt);
   updateRooster(dt);
@@ -428,7 +475,7 @@ function update(dt, input) {
   if (G.over) return;
 
   G.spawnT -= dt;
-  if (G.spawnT <= 0) {
+  if (G.spawnT <= 0 && !G.L.noItems) {
     G.spawnT = G.L.spawn;
     spawnItem();
   }
@@ -443,6 +490,19 @@ function update(dt, input) {
     return it.life > 0;
   });
 
+  G.pearls = G.pearls.filter(p => {
+    const d = dist(p, t);
+    if (G.fx.magnet > 0 && d < 340) {
+      p.x += (t.x - p.x) / (d || 1) * 420 * dt;
+      p.y += (t.y - p.y) / (d || 1) * 420 * dt;
+    }
+    if (d >= 42) return true;
+    G.stats.pearls++;
+    sfx("pickup");
+    burst("coin", p.x, p.y);
+    return false;
+  });
+
   G.shots = G.shots.filter(s => {
     const e = s.target;
     if (e.state === "cave" || e.state === "dragged") return false;
@@ -450,7 +510,8 @@ function update(dt, input) {
     s.spin += dt * 14;
     if (d < 30) {
       e.state = "stun";
-      e.t = 2.6 * G.L.stun;
+      e.t = 2.6 * G.L.stun * (e.big ? 0.5 : 1);
+      G.stats.hits++;
       e.dash = 0;
       e.air = 0;
       sfx("hit");
@@ -472,24 +533,47 @@ function update(dt, input) {
   G.bursts = G.bursts.filter(b => G.time - b.born < 1);
   G.msgs = G.msgs.filter(m => (m.t -= dt) > 0);
 
-  if (t.x >= WORLD.finish) {
+  if (G.story && G.story.survive && G.time >= G.story.survive) {
     G.over = "win";
     return;
+  }
+  if (G.story && G.story.limit && G.time >= G.story.limit) {
+    G.over = "fail";
+    G.fail = "Время вышло.";
+    return;
+  }
+  if (t.x >= G.finish) {
+    const goal = unmetGoal();
+    if (!goal) {
+      G.over = "win";
+      return;
+    }
+    if (goal.ammo && !G.ammo[goal.ammo] && !G.shots.length && !G.holes.some(h => !h.used)) {
+      G.over = "fail";
+      G.fail = goal.label + ": не хватило.";
+      return;
+    }
+    t.x = G.finish;
+    t.vx = 0;
+    if (G.time > G.hint) {
+      G.hint = G.time + 2;
+      say(goal.label + ": ещё не всё!", t.x - 60, t.y - 60);
+    }
   }
   for (const e of enemies()) {
     if (e.state !== "chase" || e.air > 0) continue;
     const d = dist(e, t);
     if (G.fx.shield > 0) {
-      if (d < 70) {
+      if (d < (e.big ? 100 : 70)) {
         const a = Math.atan2(e.y - t.y, e.x - t.x);
         e.x += Math.cos(a) * 170;
         e.y = clamp(e.y + Math.sin(a) * 170, WORLD.top, WORLD.bottom);
         e.state = "stun";
         e.t = 0.8;
       }
-    } else if (G.fx.invis <= 0 && d < 46) {
+    } else if (G.fx.invis <= 0 && d < (e.big ? 70 : 46)) {
       G.over = "lose";
-      G.killer = e === G.crab ? "краб" : "рептилоид";
+      G.killer = e === G.rip ? "рептилоид" : "краб";
     }
   }
 }

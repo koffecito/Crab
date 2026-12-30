@@ -414,6 +414,12 @@ function drawDust(c, t, time) {
 
 function drawEnemy(c, e, draw, time) {
   if (e.state === "cave") return;
+  c.save();
+  if (e.big) {
+    c.translate(e.x, e.y + 26);
+    c.scale(e.big, e.big);
+    c.translate(-e.x, -e.y - 26);
+  }
   if (e.state === "stuck") {
     const rim = draw === drawCrab ? 54 : 36;
     oval(c, e.x, e.y + 16, rim + 10, 22, "#6b4a22");
@@ -436,6 +442,26 @@ function drawEnemy(c, e, draw, time) {
     foeSticker(c, e, draw, time, 0);
   }
   if (e.state === "stun" || e.state === "stuck") drawStars(c, e, time);
+  c.restore();
+}
+
+function drawPearls(c, time) {
+  for (const raw of G.pearls) {
+    if (Math.abs(raw.x - G.turtle.x) > 1600) continue;
+    const p = onTrack(raw), y = p.y + Math.sin(time * 4 + raw.x) * 3;
+    oval(c, p.x, p.y + 20, 17, 5, "#0002");
+    drawIcon(c, "pearl", p.x, y, 46);
+  }
+}
+
+function drawDark(c, view, t) {
+  const color = G.story && G.story.dark;
+  if (!color) return;
+  const shade = c.createRadialGradient(t.x, t.y, 150, t.x, t.y, 370);
+  shade.addColorStop(0, color + "00");
+  shade.addColorStop(1, color + "f2");
+  c.fillStyle = shade;
+  c.fillRect(view.x - 2, view.y - 2, view.w + 4, view.h + 4);
 }
 /*
 #---------
@@ -718,7 +744,7 @@ function drawHouse(c, x, y, lair) {
 function drawBase(c, s, lair, time) {
   const p = G.track.map(s, 165), x = p.x, y = p.y;
   drawHouse(c, x, y, lair);
-  drawFlag(c, x + (s < WORLD.finish ? 108 : -200), y + 10, lair ? "crab" : "hero", lair ? "#c8323c" : "#7fd36a", time);
+  drawFlag(c, x + (lair ? 108 : -200), y + 10, lair ? "crab" : "hero", lair ? "#c8323c" : "#7fd36a", time);
   c.font = "bold 28px system-ui, sans-serif";
   c.textAlign = "center";
   c.textBaseline = "middle";
@@ -773,8 +799,9 @@ function render(c, view, time) {
   const g = G, t = onTrack(g.turtle), cr = onTrack(g.crab);
   drawBackground(c, view);
   drawBase(c, 130, true, time);
-  drawBase(c, WORLD.finish + 140, false, time);
+  drawBase(c, g.finish + 140, false, time);
   for (const raw of g.caves) {
+    if (Math.abs(raw.x - g.turtle.x) > 1600) continue;
     const busy = g.crab.state === "cave" && g.crab.x === raw.x;
     drawCave(c, onTrack(raw), busy, g.crab.t);
   }
@@ -792,6 +819,7 @@ function render(c, view, time) {
     drawIcon(c, it.kind, it.x, it.y + bob, 36);
   }
   drawStrikeZones(c, time);
+  drawPearls(c, time);
   drawCoin(c, time);
   drawDust(c, t, time);
   c.globalAlpha = g.fx.invis > 0 ? 0.35 : 1;
@@ -806,6 +834,7 @@ function render(c, view, time) {
   }
   if (g.fx.magnet > 0) drawIcon(c, "magnet", t.x, t.y - 66, 24);
   const foes = [{ e: cr, draw: drawCrab, icon: "crab", s: g.crab.x }];
+  if (g.crab2) foes.unshift({ e: onTrack(g.crab2), draw: drawCrab, icon: "crab", s: g.crab2.x });
   if (g.rip) foes.unshift({ e: onTrack(g.rip), draw: drawRip, icon: "rip", s: g.rip.x });
   drawBum(c, time);
   for (const f of foes) drawEnemy(c, f.e, f.draw, time);
@@ -820,8 +849,9 @@ function render(c, view, time) {
     c.restore();
   }
   drawRoosters(c, time);
-  drawBursts(c);
   drawAmbient(c, view, time);
+  drawDark(c, view, t);
+  drawBursts(c);
   c.font = "bold 20px system-ui, sans-serif";
   c.textAlign = "center";
   for (const raw of g.msgs) {

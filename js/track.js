@@ -29,11 +29,18 @@ const MAPS = {
 const TRACK = { middle: 305, width: 590, radius: 600, step: 20, from: -1600, to: 9000 };
 const trackCache = {};
 
-function buildTrack(id) {
-  if (trackCache[id]) return trackCache[id];
+function buildTrack(id, length = 0) {
+  const name = length ? id + " long" : id;
+  if (trackCache[name]) return trackCache[name];
   const segments = [];
-  let start = 0, angle = 0;
-  for (const part of MAPS[id].path) {
+  let start = 0, angle = 0, path = MAPS[id].path;
+  if (length) {
+    const size = p => Array.isArray(p) ? Math.abs(p[0]) * Math.PI / 180 * TRACK.radius : p;
+    const loop = path.reduce((sum, p) => sum + size(p), 0);
+    path = Array.from({ length: Math.ceil(length / loop) }, () => path).flat();
+  }
+  const end = length ? length + 2000 : TRACK.to;
+  for (const part of path) {
     const turn = Array.isArray(part) ? part[0] * Math.PI / 180 : 0;
     const length = turn ? Math.abs(turn) * TRACK.radius : part;
     segments.push({ start, length, angle, turn });
@@ -41,14 +48,19 @@ function buildTrack(id) {
     angle += turn;
   }
   const angleAt = s => {
-    for (const g of segments) {
-      if (s >= g.start && s < g.start + g.length) return g.angle + g.turn * (s - g.start) / g.length;
+    if (s < 0) return 0;
+    let low = 0, high = segments.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (segments[mid].start <= s) low = mid;
+      else high = mid - 1;
     }
-    return s < 0 ? 0 : angle;
+    const g = segments[low];
+    return s < g.start + g.length ? g.angle + g.turn * (s - g.start) / g.length : angle;
   };
   const points = [];
   let x = TRACK.from, y = TRACK.middle;
-  for (let s = TRACK.from; s <= TRACK.to; s += TRACK.step) {
+  for (let s = TRACK.from; s <= end; s += TRACK.step) {
     const a = angleAt(s);
     points.push({ x, y, a });
     const next = angleAt(s + TRACK.step / 2);
@@ -67,7 +79,7 @@ function buildTrack(id) {
   };
   const far = (px, py) => points.every((p, i) => i % 4 || Math.hypot(p.x - px, p.y - py) > 325);
   const decor = [], specks = [], litter = [];
-  for (let s = -1400, i = 0; s < 8600; s += 140, i++) {
+  for (let s = -1400, i = 0; s < end - 400; s += 140, i++) {
     const h = Math.abs(Math.sin(i * 12.9898));
     for (const side of [-1, 1]) {
       const p = map(s + h * 60, TRACK.middle + side * (350 + h * 70));
@@ -82,5 +94,5 @@ function buildTrack(id) {
       litter.push({ ...map(s + j * 70 + q * 40, 50 + r * 510), h: q, k: (i + j * 2) % 3 });
     }
   }
-  return trackCache[id] = { id, theme: MAPS[id], angle: angleAt, map, points, decor, specks, litter };
+  return trackCache[name] = { id: name, theme: MAPS[id], angle: angleAt, map, points, decor, specks, litter };
 }

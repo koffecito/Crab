@@ -51,7 +51,7 @@ function applySettings() {
 }
 
 function showChoice() {
-  $("#choice").textContent = SKINS[skin] + " · " + MAPS[mapId].name + " · " + LEVELS[level].name;
+  $("#choice").textContent = SKINS[skin] + " · " + choiceText();
 }
 
 function showRecords() {
@@ -71,6 +71,10 @@ function showRating() {
         Object.assign(document.createElement("dd"), { textContent: r ? fmt(r) : "—" })
       );
     }
+    list.append(
+      Object.assign(document.createElement("dt"), { textContent: "Бесконечный" }),
+      Object.assign(document.createElement("dd"), { textContent: endlessRecord(id) ? endlessRecord(id) + " м" : "—" })
+    );
     info.append(Object.assign(document.createElement("h3"), { textContent: m.name }), list);
     card.append(mapPreview(id, 320, 220), info);
     return card;
@@ -83,8 +87,9 @@ function chooseMap(id) {
     localStorage.setItem("turtle-map", mapId);
   } catch {}
   document.querySelectorAll("#maps button").forEach(b => b.classList.toggle("sel", b.dataset.map === mapId));
-  newGame(level, mapId);
+  preview();
   showRecords();
+  showEndless();
   showChoice();
 }
 
@@ -160,6 +165,8 @@ function show(name) {
   if (name === "menu") {
     showRecords();
     showRating();
+    showEndless();
+    if (playMode === "story") showStory();
   }
 }
 /*
@@ -175,19 +182,26 @@ function start() {
     if (unlock) unlock.catch(() => {});
   }
   document.activeElement.blur();
-  newGame(level, mapId);
+  preview();
   resetInput();
   Sound.rewind();
   show("run");
 }
 
 function caught() {
-  const done = Math.round(progress(G.turtle.x) * 100);
-  $("#loseText").textContent = "Поймал " + G.killer + ". Пройдено " + done + "% пути за " + fmt(G.time) + ".";
-  video.classList.toggle("hidden", settings.noAnim);
+  const done = Math.round(progress(G.turtle.x) * 100), failed = G.over === "fail";
+  let text = "Поймал " + G.killer + ". ";
+  if (failed) text = G.fail;
+  else if (G.endless && !G.story) text += endlessScore();
+  else if (G.story && G.story.survive) text += "Продержались " + fmt(G.time) + ".";
+  else text += "Пройдено " + done + "% пути за " + fmt(G.time) + ".";
+  $("#loseTitle").textContent = failed ? "Не вышло!" : "Вас поймали!";
+  $("#loseText").textContent = text;
+  const quiet = settings.noAnim || failed;
+  video.classList.toggle("hidden", quiet);
   resetInput();
   show("lose");
-  if (settings.noAnim) return Sound.play("lose");
+  if (quiet) return Sound.play("lose");
   video.currentTime = 0;
   video.muted = false;
   video.play().catch(() => {
@@ -197,9 +211,16 @@ function caught() {
 }
 
 function won() {
-  const old = getRecord(mapId, level), best = !old || G.time < old;
-  if (best) setRecord(mapId, level, G.time.toFixed(2));
-  $("#winText").textContent = "Время: " + fmt(G.time) + ". " + (best ? "Новый рекорд!" : "Рекорд: " + fmt(old) + ".");
+  if (G.story) storyWon();
+  else {
+    const old = getRecord(mapId, level), best = !old || G.time < old;
+    if (!G.endless && best) setRecord(mapId, level, G.time.toFixed(2));
+    $("#winTitle").textContent = "Победа!";
+    $("#winStars").replaceChildren();
+    $("#winRules").replaceChildren();
+    $("#nextBtn").classList.add("hidden");
+    $("#winText").textContent = G.endless ? endlessScore() : "Время: " + fmt(G.time) + ". " + (best ? "Новый рекорд!" : "Рекорд: " + fmt(old) + ".");
+  }
   show("win");
   Sound.play("win");
   confetti = Array.from({ length: 180 }, () => ({
@@ -217,6 +238,7 @@ function togglePause() {
 document.querySelectorAll("#levels button").forEach(b => b.onclick = () => {
   level = b.dataset.level;
   document.querySelectorAll("#levels button").forEach(o => o.classList.toggle("sel", o === b));
+  preview();
   showChoice();
 });
 $("#playBtn").onclick = start;
@@ -272,7 +294,7 @@ function soundFrame() {
     G.sounds.length = 0;
   }
   const audible = mode === "run" || mode === "menu" || mode === "edit";
-  Sound.music(audible ? MAP_MUSIC[mapId] : null, mode === "run" && threat() < 180);
+  Sound.music(audible ? MAP_MUSIC[G.mapId] : null, mode === "run" && threat() < 180);
   const m = G.bum, talking = mode === "run" && m && m.state === "chase";
   Sound.speak(talking ? clamp(1 - (dist(m, G.turtle) - 100) / 600, 0.5, 1) : 0);
 }
@@ -386,7 +408,7 @@ function put(sel, prop, value) {
   else el.classList.toggle(prop, value);
 }
 
-const progress = x => clamp((x - WORLD.start) / (WORLD.finish - WORLD.start), 0, 1);
+const progress = x => clamp((x - WORLD.start) / (G.finish - WORLD.start), 0, 1);
 
 function crabText() {
   const c = G.crab, d = dist(c, G.turtle);
@@ -401,13 +423,17 @@ function hud() {
   put("#mTurtle", "left", (progress(G.turtle.x) * 100).toFixed(1) + "%");
   put("#mCrab", "left", (progress(G.crab.x) * 100).toFixed(1) + "%");
   put("#crabStatus", "text", crabText());
-  put("#clock", "text", G.L.name + " · " + fmt(G.time));
+  put("#progress", "invisible", G.endless);
+  put("#goal", "text", goalText());
+  put("#goal", "hidden", !goalText());
+  put("#clock", "text", G.story || G.endless ? fmt(G.time) : G.L.name + " · " + fmt(G.time));
   put("#btnHole b", "text", String(G.ammo.holes));
   put("#btnOcto b", "text", String(G.ammo.octo));
   put("#btnRak b", "text", G.rakFree ? "+" + G.rakFree : G.rakCd > 0 ? Math.ceil(G.rakCd) + "с" : "");
   put("#btnHole", "off", !G.ammo.holes);
   put("#btnOcto", "off", !G.ammo.octo);
-  put("#btnRak", "off", G.rakCd > 0 && !G.rakFree);
+  const banned = G.L.noRak || Boolean(G.crab.big);
+  put("#btnRak", "off", banned || (G.rakCd > 0 && !G.rakFree));
   put("#btnRak", "cooling", G.rakCd > 0 && !G.rakFree);
   put("#btnRak", "--p", (1 - G.rakCd / G.L.rakCd).toFixed(2));
   G.slots.forEach((s, i) => {
@@ -476,8 +502,8 @@ function frame(now) {
   if (mode === "run") {
     update(dt, readInput());
     hud();
-    if (G.over === "lose") caught();
-    else if (G.over === "win") won();
+    if (G.over === "win") won();
+    else if (G.over) caught();
   }
   soundFrame();
   draw();
@@ -490,5 +516,6 @@ applySettings();
 setupEditor();
 buildSkins();
 buildMaps();
+setPlayMode(playMode);
 show("menu");
 requestAnimationFrame(frame);
