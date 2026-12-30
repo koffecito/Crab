@@ -47,10 +47,7 @@
     </header>
     <main>
       <section data-panel="home">
-        <div id="hero">
-          <img data-icon="crab" alt="">
-          <button type="button" data-go="skins"><img id="heroImg" alt=""><small id="heroName"></small></button>
-        </div>
+        <button type="button" id="hero" data-go="skins" aria-label="Выбрать героя"><canvas id="scene"></canvas></button>
         <div id="modes">
           <button type="button" data-go="story" class="card-story"><img data-icon="map" alt=""><b>Кампания</b><small id="sumStory"></small></button>
           <button type="button" data-go="run" class="card-run"><img data-icon="fire" alt=""><b>Забег</b><small id="sumRun"></small></button>
@@ -201,6 +198,7 @@
 <script src="js/audio.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/campaign-ui.js"></script>
+<script src="js/scene.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
