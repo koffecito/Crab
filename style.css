@@ -196,3 +196,31 @@ section[data-panel=help] h3:first-child{margin-top:0}
 .fullHint:empty{display:none}
 #playBtn img{width:30px;height:30px;vertical-align:-7px;margin-right:4px}
 #win h2 img{width:44px;height:44px;vertical-align:-12px;margin-right:6px}
+/*
+#---------
+# MODES
+#---------
+*/
+.invisible{visibility:hidden}
+#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px}
+#modes button{padding:9px 2px;font-size:13px;font-weight:700;background:#ffffff12;border:2px solid #ffffff14}
+#modes button.sel{border-color:#ffd34d;background:#ffd34d26}
+.hint{font-size:12px;opacity:.7;text-align:center;margin-top:8px}
+.rules{list-style:none;font-size:12px;margin-top:6px}
+.rules li{opacity:.75}
+.rules li::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#fff8}
+#winRules li.done{opacity:1;color:#8dff9d}
+#winRules li.done::before{background:#8dff9d}
+#story h3{font-size:14px;color:#ffd34d;margin:10px 0 4px}
+.levelGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.levelGrid button{padding:6px 0;background:#ffffff12;border:2px solid #ffffff14;display:flex;flex-direction:column;align-items:center}
+.levelGrid button.sel{border-color:#ffd34d;background:#ffd34d26}
+.levelGrid button:disabled{opacity:.3;cursor:default}
+.levelGrid b{font-size:18px}
+.stars{display:inline-flex}
+.stars img{width:15px;height:15px}
+.stars img.dim{filter:grayscale(1);opacity:.35}
+#winStars .stars{justify-content:center;display:flex}
+#winStars img{width:46px;height:46px}
+#goal{background:#6a4a10dd}
+#win #nextBtn:not(.hidden)~.again{background:#2b4a63}
